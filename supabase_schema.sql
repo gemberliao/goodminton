@@ -750,6 +750,35 @@ create policy game_loadouts_member_read on public.game_loadouts for select to au
 
 -- Attendance and surveys remain writable by a member only for themselves and
 -- only before the activity end time. Admins may manage them at any time.
+alter table public.attendance
+  add column if not exists leave_submitted_at timestamptz;
+
+create or replace function public.goodminton_stamp_attendance_leave()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+begin
+  if new.status <> 'absent' then
+    new.leave_submitted_at := null;
+  elsif tg_op = 'UPDATE' and old.status = 'absent' then
+    -- Keep the original time, including unknown times on historical records.
+    new.leave_submitted_at := old.leave_submitted_at;
+  else
+    new.leave_submitted_at := statement_timestamp();
+  end if;
+  return new;
+end
+$function$;
+
+revoke all on function public.goodminton_stamp_attendance_leave() from public, anon, authenticated;
+
+drop trigger if exists goodminton_stamp_attendance_leave on public.attendance;
+create trigger goodminton_stamp_attendance_leave
+  before insert or update on public.attendance
+  for each row execute function public.goodminton_stamp_attendance_leave();
+
 create policy attendance_read on public.attendance for select to authenticated using (public.goodminton_is_approved());
 create policy attendance_admin_all on public.attendance for all to authenticated using (public.goodminton_is_admin()) with check (public.goodminton_is_admin());
 create policy attendance_member_insert on public.attendance for insert to authenticated

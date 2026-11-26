@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { useAppStore } from '../../store/useAppStore';
-import { AttendanceStatus, BadmintonEvent } from '../../types';
+import { AttendanceRecord, AttendanceStatus, BadmintonEvent } from '../../types';
 import { formatEventDateTimeCN, formatTimeRange, isEventPast } from '../../utils/dateUtils';
 import { AdminMatchLineupModal } from '../../components/match/AdminMatchLineupModal';
 import { 
@@ -25,6 +25,38 @@ import {
   MessageSquare,
   Crown
 } from 'lucide-react';
+
+const leaveTimeFormat = new Intl.DateTimeFormat('zh-TW', {
+  timeZone: 'Asia/Taipei',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+});
+
+function LeaveSubmissionTime({ record, inDialog = false }: { record?: AttendanceRecord; inDialog?: boolean }) {
+  const submittedAt = record?.leave_submitted_at;
+  const timestamp = submittedAt || record?.created_at;
+  const date = timestamp ? new Date(timestamp) : null;
+  if (!date || !Number.isFinite(date.getTime())) return null;
+
+  return (
+    <div className={`text-xs leading-5 text-slate-600 ${inDialog
+      ? 'flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5'
+      : 'mt-1'}`}>
+      {inDialog && <Clock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-slate-500" />}
+      <span>
+        {submittedAt ? '請假送出時間' : '紀錄建立時間'}{' '}
+        <time dateTime={date.toISOString()} className="whitespace-nowrap font-semibold tabular-nums text-slate-900">
+          {leaveTimeFormat.format(date)}
+        </time>
+      </span>
+    </div>
+  );
+}
 
 export const AdminAttendance: React.FC = () => {
   const navigate = useNavigate();
@@ -106,6 +138,10 @@ export const AdminAttendance: React.FC = () => {
   
   // Remark editing modal state
   const [editingRemarkUser, setEditingRemarkUser] = useState<{ userId: string; name: string; remarks: string } | null>(null);
+  const editingLeaveRecord = editingRemarkUser && currentEvent
+    ? attendance.find((record) => record.user_id === editingRemarkUser.userId
+      && record.event_id === currentEvent.id && record.status === 'absent')
+    : undefined;
   const [selectedMatchEvent, setSelectedMatchEvent] = useState<BadmintonEvent | null>(null);
 
   // Statistics for current selected event
@@ -568,6 +604,9 @@ export const AdminAttendance: React.FC = () => {
                           <div className="text-xs text-slate-400 font-mono mt-0.5">
                             @{member.username}
                           </div>
+                          {currentStatus === 'absent' && (
+                            <LeaveSubmissionTime record={record} />
+                          )}
                         </div>
                       </div>
 
@@ -791,6 +830,8 @@ export const AdminAttendance: React.FC = () => {
             <p className="text-xs text-slate-500">
               活動：{currentEvent.event_date} 【{currentEvent.event_type}】{currentEvent.title}
             </p>
+
+            <LeaveSubmissionTime record={editingLeaveRecord} inDialog />
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">

@@ -282,13 +282,18 @@ async function syncFeeCollectionClose(collectionId: string): Promise<SyncResult>
   }
 }
 
-async function syncAttendanceUpsert(record: AttendanceRecord): Promise<SyncResult> {
+async function syncAttendanceUpsert(record: AttendanceRecord): Promise<SyncResult & { leaveSubmittedAt?: string | null }> {
   if (!getSupabaseConfig().isConfigured) return { success: true };
   try {
-    const { error } = await supabase
+    const { leave_submitted_at: _leaveSubmittedAt, ...payload } = record;
+    const { data, error } = await supabase
       .from('attendance')
-      .upsert([record], { onConflict: 'user_id,event_id' });
-    return error ? reportSupabaseError('出席紀錄寫入', error) : { success: true };
+      .upsert(payload, { onConflict: 'user_id,event_id' })
+      .select()
+      .single();
+    return error
+      ? reportSupabaseError('出席紀錄寫入', error)
+      : { success: true, leaveSubmittedAt: data?.leave_submitted_at };
   } catch (error: unknown) {
     return reportSupabaseError('出席紀錄寫入', error);
   }
@@ -771,6 +776,8 @@ export const useAppStore = create<AppState>()(
           (record) => record.user_id === userId && record.event_id === eventId
         );
         const updatedAttendance = [...previousAttendance];
+        const previousRecord = previousAttendance[existingIndex];
+        const now = new Date().toISOString();
         const updatedRecord: AttendanceRecord = existingIndex >= 0
           ? {
               ...updatedAttendance[existingIndex],
@@ -783,15 +790,32 @@ export const useAppStore = create<AppState>()(
               event_id: eventId,
               status,
               remarks: remarks || '',
-              created_at: new Date().toISOString()
+              created_at: now
             };
+        updatedRecord.leave_submitted_at = status !== 'absent'
+          ? null
+          : previousRecord?.status === 'absent'
+            ? previousRecord.leave_submitted_at
+            : getSupabaseConfig().isConfigured ? null : now;
 
         if (existingIndex >= 0) updatedAttendance[existingIndex] = updatedRecord;
         else updatedAttendance.push(updatedRecord);
         set({ attendance: updatedAttendance });
 
         const sync = await syncAttendanceUpsert(updatedRecord);
-        if (!sync.success) set({ attendance: previousAttendance });
+        if (!sync.success) {
+          set((state) => ({
+            attendance: previousRecord
+              ? state.attendance.map((record) => record === updatedRecord ? previousRecord : record)
+              : state.attendance.filter((record) => record !== updatedRecord)
+          }));
+        } else if (sync.leaveSubmittedAt !== undefined) {
+          set((state) => ({
+            attendance: state.attendance.map((record) => record === updatedRecord
+              ? { ...record, leave_submitted_at: sync.leaveSubmittedAt }
+              : record)
+          }));
+        }
         return sync;
       },
 

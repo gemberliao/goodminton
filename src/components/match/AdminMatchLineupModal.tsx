@@ -20,7 +20,7 @@ import {
   ChevronDown,
   History
 } from 'lucide-react';
-import { isEventPast } from '../../utils/dateUtils';
+import { formatDateWeekdayCN, isEventPast } from '../../utils/dateUtils';
 
 interface AdminMatchLineupModalProps {
   isOpen: boolean;
@@ -35,6 +35,44 @@ const POINT_DEFS: { index: number; name: string; discipline: MatchDiscipline; co
   { index: 4, name: '第 4 點 女雙 (WD)', discipline: '女雙', count: 2, desc: '女子雙打 (2人)' },
   { index: 5, name: '第 5 點 混雙 (XD)', discipline: '混雙', count: 2, desc: '混合雙打 (2人 - 建議男女搭檔)' },
 ];
+
+function HistoricalAppearances({ count, entries, playerName }: {
+  count: number;
+  entries: { match: BadmintonEvent; points: MatchPointSlot[] }[];
+  playerName: string;
+}) {
+  if (count === 0) return <span className="font-bold text-amber-700">0 點</span>;
+
+  return (
+    <details className="group">
+      <summary
+        aria-label={`查看${playerName}的歷史出賽明細，共 ${count} 點`}
+        className="inline-flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded-lg px-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-500 [&::-webkit-details-marker]:hidden"
+      >
+        <span className="whitespace-nowrap">{count} 點・明細</span>
+        <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 group-open:rotate-180" />
+      </summary>
+      <ul className="mt-1 space-y-2 text-left text-xs">
+        {entries.map(({ match, points }) => (
+          <li key={match.id} className="rounded-lg bg-slate-50 px-2.5 py-2">
+            <time dateTime={match.event_date} className="block text-slate-600">
+              {formatDateWeekdayCN(match.event_date)}
+            </time>
+            <p className="mt-0.5 font-bold text-slate-900 [overflow-wrap:anywhere]">{match.title}</p>
+            {!isEventPast(match) && <p className="mt-0.5 text-slate-500">比賽尚未結束</p>}
+            <ul className="mt-1 flex flex-wrap gap-1">
+              {points.map((point) => (
+                <li key={point.id} className="whitespace-nowrap rounded bg-emerald-100 px-1.5 py-0.5 font-semibold text-emerald-800">
+                  第 {point.point_index} 點・{point.discipline}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
 
 const buildLineupShareText = (
   event: BadmintonEvent,
@@ -70,6 +108,7 @@ export const AdminMatchLineupModal: React.FC<AdminMatchLineupModalProps> = ({
 }) => {
   const { 
     profiles, 
+    events,
     attendance, 
     matchSurveys, 
     matchLineupSlots, 
@@ -198,6 +237,35 @@ export const AdminMatchLineupModal: React.FC<AdminMatchLineupModalProps> = ({
     if (isAttA !== isAttB) return isAttB - isAttA;
     return a.name.localeCompare(b.name, 'zh-Hant');
   });
+
+  const historyByPlayer = new Map<string, { match: BadmintonEvent; points: MatchPointSlot[] }[]>();
+  if (activeTab === 'stats') {
+    const pointsByEvent = new Map<string, MatchPointSlot[]>();
+    for (const point of matchLineupSlots) {
+      if (point.event_id === event.id || !matchLineupConfigs[point.event_id]?.is_published) continue;
+      const points = pointsByEvent.get(point.event_id) ?? [];
+      points.push(point);
+      pointsByEvent.set(point.event_id, points);
+    }
+    const matches = events.filter((match) => pointsByEvent.has(match.id)).sort((a, b) =>
+      b.event_date.localeCompare(a.event_date) || (b.start_time ?? '').localeCompare(a.start_time ?? '')
+    );
+    for (const match of matches) {
+      const pointsByPlayer = new Map<string, MatchPointSlot[]>();
+      for (const point of pointsByEvent.get(match.id)!.sort((a, b) => a.point_index - b.point_index)) {
+        for (const playerId of new Set(point.player_ids)) {
+          const points = pointsByPlayer.get(playerId) ?? [];
+          points.push(point);
+          pointsByPlayer.set(playerId, points);
+        }
+      }
+      for (const [playerId, points] of pointsByPlayer) {
+        const history = historyByPlayer.get(playerId) ?? [];
+        history.push({ match, points });
+        historyByPlayer.set(playerId, history);
+      }
+    }
+  }
 
   // Handler to update player inside a slot
   const handleSetPlayer = (slotIndex: number, playerIndex: number, newUserId: string) => {
@@ -697,10 +765,11 @@ export const AdminMatchLineupModal: React.FC<AdminMatchLineupModalProps> = ({
                 </div>
                 <p className="text-slate-600">
                   1. 每位報名隊員享有平等的上場機會，避免少數隊員過度出賽。<br />
-                  2. 系統已將「從未出賽隊員 (0 場)」自動置頂排在最上方，方便優先調度安排。<br />
+                  2. 歷史排點為 0 點的隊員優先顯示。<br />
                   3. 優先滿足隊員勾選的項目意願與搭檔偏好。
                 </p>
               </div>
+              <p className="px-1 text-xs text-slate-600">點選「明細」可查看其他場次已發布的排點。每個項目計 1 點。</p>
 
               {/* Mobile: information cards keep every field readable without a squeezed table. */}
               <div className="sm:hidden space-y-2.5">
@@ -756,10 +825,10 @@ export const AdminMatchLineupModal: React.FC<AdminMatchLineupModalProps> = ({
                         </div>
                         <div className="text-right">
                           <div className="text-[10px] font-bold tracking-wide text-slate-400">歷史出賽</div>
-                          <div className={`mt-1 text-sm font-black ${isUnplayed ? 'text-amber-700' : 'text-slate-800'}`}>
-                            {stats.historicalPlayedCount} 場
-                          </div>
                         </div>
+                      </div>
+                      <div className="mt-1 text-right">
+                        <HistoricalAppearances count={stats.historicalPlayedCount} entries={historyByPlayer.get(p.id) ?? []} playerName={p.name} />
                       </div>
                     </article>
                   );
@@ -828,9 +897,7 @@ export const AdminMatchLineupModal: React.FC<AdminMatchLineupModalProps> = ({
                               </span>
                             </td>
                             <td className="p-3.5 text-center">
-                              <span className={`font-bold ${isUnplayed ? 'text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-md' : 'text-slate-800'}`}>
-                                {stats.historicalPlayedCount} 場
-                              </span>
+                              <HistoricalAppearances count={stats.historicalPlayedCount} entries={historyByPlayer.get(p.id) ?? []} playerName={p.name} />
                             </td>
                           </tr>
                         );

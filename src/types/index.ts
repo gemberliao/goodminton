@@ -47,6 +47,7 @@ export interface AttendanceRecord {
   event_id: string;
   status: AttendanceStatus;
   remarks?: string;
+  leave_submitted_at?: string | null;
   created_at: string;
 }
 
