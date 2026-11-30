@@ -1,0 +1,157 @@
+.boss-awakening-title {
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.3rem;
+  padding: 0 0.75rem;
+  pointer-events: none;
+  text-align: center;
+  opacity: 0;
+  animation: boss-title-visibility var(--boss-duration) linear both;
+  isolation: isolate;
+}
+
+.boss-awakening-title::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(50% - 4.5rem) 0;
+  background: radial-gradient(ellipse, var(--boss-text-backdrop) 0%, transparent 69%);
+}
+
+.boss-awakening-title p {
+  margin: 0;
+  color: var(--boss-text-light);
+  font-size: clamp(0.57rem, 2.8vw, 0.8rem);
+  font-weight: 900;
+  letter-spacing: 0.31em;
+  text-shadow: 0 1px 5px #020617;
+}
+
+.boss-awakening-title h2 {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.24em;
+  margin: 0;
+  font-size: clamp(1.26rem, 7.65vw, 4.3rem);
+  font-weight: 1000;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  filter: drop-shadow(0 3px 0 #0a1020) drop-shadow(0 0 18px var(--boss-text-glow));
+}
+
+.boss-awakening-title h2 span {
+  display: inline-block;
+  color: var(--boss-text-light);
+  background: linear-gradient(179deg, #fff 1%, var(--boss-text-light) 28%, var(--boss-text-dark) 94%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.boss-awakening-title--power {
+  --boss-text-light: #ffe797;
+  --boss-text-dark: #fa5428;
+  --boss-text-backdrop: #431411ee;
+  --boss-text-glow: #ff551c;
+}
+
+.boss-awakening-title--power h2 {
+  animation: boss-title-fire var(--boss-duration) ease-out both;
+  font-style: italic;
+}
+
+.boss-awakening-title--power::after {
+  content: '';
+  position: absolute;
+  top: calc(50% + 2.6rem);
+  width: min(72%, 25rem);
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #fb6a29, #fff4bf, #fb6a29, transparent);
+  box-shadow: 0 0 12px #fa5428;
+  animation: boss-title-fireline var(--boss-duration) ease-out both;
+}
+
+.boss-awakening-title--control {
+  --boss-text-light: #ede0ff;
+  --boss-text-dark: #a475fc;
+  --boss-text-backdrop: #25143fee;
+  --boss-text-glow: #935af6;
+}
+
+.boss-awakening-title--control h2 {
+  font-style: italic;
+}
+
+.boss-awakening-title--control h2 span {
+  animation: boss-title-thunder var(--boss-duration) cubic-bezier(.18,.85,.23,1) both;
+  --boss-title-entry: -40vw;
+}
+
+.boss-awakening-title--control h2 span:nth-child(2) {
+  --boss-title-entry: 40vw;
+}
+
+.boss-awakening-title--defense {
+  --boss-text-light: #cefff8;
+  --boss-text-dark: #4ce2c4;
+  --boss-text-backdrop: #04343bee;
+  --boss-text-glow: #159eab;
+}
+
+.boss-awakening-title--defense h2 span {
+  animation: boss-title-assemble var(--boss-duration) ease-out both;
+}
+
+.boss-awakening-title--defense h2 span:nth-child(2) {
+  animation-delay: 45ms;
+}
+
+@keyframes boss-title-visibility {
+  0%, 51% { opacity: 0; }
+  56%, 84% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes boss-title-fire {
+  0%, 51% { transform: scale(.56) skewX(-8deg); }
+  59% { transform: scale(1.12) skewX(-5deg); }
+  68%, 84% { transform: scale(1) skewX(0); }
+  100% { transform: scale(.92); }
+}
+
+@keyframes boss-title-fireline {
+  0%, 51% { transform: scaleX(0); }
+  64% { transform: scaleX(1); }
+  100% { transform: scaleX(.45); }
+}
+
+@keyframes boss-title-thunder {
+  0%, 51% { transform: translateX(var(--boss-title-entry)) skewX(-17deg); opacity: 0; }
+  57% { transform: translateX(0) skewX(-2deg); opacity: 1; }
+  66%, 84% { transform: none; opacity: 1; }
+  100% { transform: skewX(-6deg); }
+}
+
+@keyframes boss-title-assemble {
+  0%, 51% { clip-path: polygon(0 0, 30% 10%, 35% 45%, 24% 100%, 0 100%); transform: translateY(11px) scale(1.11); opacity: .4; }
+  57% { clip-path: polygon(0 0, 69% 0, 78% 41%, 59% 100%, 0 100%); }
+  66%, 100% { clip-path: polygon(0 0, 100% 0, 100% 100%, 100% 100%, 0 100%); transform: none; opacity: 1; }
+}
+
+.boss-awakening-title--reduced h2,
+.boss-awakening-title--reduced h2 span,
+.boss-awakening-title--reduced::after {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boss-awakening-title h2,
+  .boss-awakening-title h2 span,
+  .boss-awakening-title::after {
+    animation: none;
+  }
+}

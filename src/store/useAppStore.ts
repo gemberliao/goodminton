@@ -387,7 +387,7 @@ async function syncGameResultInsert(result: ShuttleGameResult): Promise<SyncResu
   try {
     const { difficulty, ...originalFields } = result;
     // 困難是資料庫預設值，也可寫入尚未套用難度欄位的舊版資料庫。
-    const payload = difficulty === 'easy' ? { ...originalFields, difficulty } : originalFields;
+    const payload = difficulty && difficulty !== 'hard' ? { ...originalFields, difficulty } : originalFields;
     const { error } = await supabase.from('game_results').insert(payload);
     return error ? reportSupabaseError('遊戲戰績寫入', error) : { success: true };
   } catch (error: unknown) {

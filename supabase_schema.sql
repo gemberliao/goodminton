@@ -92,13 +92,16 @@ create table if not exists public.game_results (
   user_id uuid not null references public.profiles(id) on delete cascade,
   result text not null check (result in ('win', 'loss')),
   difficulty text not null default 'hard'
-    constraint game_results_difficulty_check check (difficulty in ('easy', 'hard')),
-  player_score integer not null check (player_score between 0 and 3),
-  cpu_score integer not null check (cpu_score between 0 and 3),
+    constraint game_results_difficulty_check check (difficulty in ('easy', 'hard', 'boss')),
+  player_score integer not null,
+  cpu_score integer not null,
   played_at timestamptz not null default now(),
   constraint game_result_has_winner check (
-    (result = 'win' and player_score = 3 and cpu_score < 3)
-    or (result = 'loss' and cpu_score = 3 and player_score < 3)
+    least(player_score, cpu_score) >= 0
+    and (case when result = 'win' then player_score else cpu_score end)
+        = (case when difficulty = 'boss' then 5 else 3 end)
+    and (case when result = 'win' then cpu_score else player_score end)
+        < (case when difficulty = 'boss' then 5 else 3 end)
   )
 );
 
@@ -852,7 +855,7 @@ as $function$
 begin
   if new.result = 'win' then
     insert into public.coin_wallets (user_id, balance, updated_at)
-    values (new.user_id, case when new.difficulty = 'hard' then 3 else 1 end, now())
+    values (new.user_id, case new.difficulty when 'boss' then 5 when 'hard' then 3 else 1 end, now())
     on conflict (user_id) do update
       set balance = public.coin_wallets.balance + excluded.balance,
           updated_at = excluded.updated_at;

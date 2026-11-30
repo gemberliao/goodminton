@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 import { Gamepad2, ShieldCheck, Target, Trophy, X } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import type { ShuttleGameDifficulty } from '../../types';
+import { GAME_DIFFICULTIES } from './shuttleGameRules';
 
 const difficultyFilters = [
   { value: 'all', label: '全部' },
-  { value: 'easy', label: '簡單' },
-  { value: 'hard', label: '困難' },
+  ...GAME_DIFFICULTIES,
 ] as const;
 
 interface AdminGameStatsModalProps {
@@ -51,7 +51,7 @@ export const AdminGameStatsModal: React.FC<AdminGameStatsModalProps> = ({ onClos
               <span>羽球電腦對戰</span>
             </div>
             <h2 className="mt-1 text-xl font-black tracking-tight text-slate-900 sm:text-2xl">遊戲戰績</h2>
-            <p className="mt-1 text-xs text-slate-500">只統計打到 3 分並完成的對戰，中途退出不計。</p>
+            <p className="mt-1 text-xs text-slate-500">簡單、困難先到 3 分，魔王先到 5 分。只統計完成的對戰。</p>
           </div>
           <button type="button" onClick={onClose} className="rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700" aria-label="關閉遊戲戰績">
             <X className="h-5 w-5" />
@@ -59,7 +59,7 @@ export const AdminGameStatsModal: React.FC<AdminGameStatsModalProps> = ({ onClos
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-          <div className="mb-4 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1" role="group" aria-label="依難度篩選戰績">
+          <div className="mb-4 grid grid-cols-4 gap-1 rounded-xl bg-slate-100 p-1" role="group" aria-label="依難度篩選戰績">
             {difficultyFilters.map(({ value, label }) => (
               <button
                 key={value}

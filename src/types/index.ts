@@ -83,7 +83,7 @@ export interface MatchLineupConfig {
 }
 
 export type ShuttleGameResultType = 'win' | 'loss';
-export type ShuttleGameDifficulty = 'easy' | 'hard';
+export type ShuttleGameDifficulty = 'easy' | 'hard' | 'boss';
 
 export interface ShuttleGameResult {
   id: string;
