@@ -84,12 +84,15 @@ export interface MatchLineupConfig {
 
 export type ShuttleGameResultType = 'win' | 'loss';
 export type ShuttleGameDifficulty = 'easy' | 'hard' | 'boss';
+export type BossOpponent = 'power' | 'control' | 'defense';
+export type BossRewardStyle = `boss-${BossOpponent}`;
 
 export interface ShuttleGameResult {
   id: string;
   user_id: string;
   result: ShuttleGameResultType;
   difficulty?: ShuttleGameDifficulty; // 舊版紀錄未標記難度，視為困難。
+  boss_opponent?: BossOpponent | null;
   player_score: number;
   cpu_score: number;
   played_at: string;
@@ -109,8 +112,8 @@ export interface ShopPurchase {
   purchased_at: string;
 }
 
-export type RacketStyle = 'classic' | 'emerald' | 'sunset' | 'gold' | 'lightning' | 'flame' | 'ice' | 'sakura' | 'galaxy';
-export type ShuttleStyle = 'classic' | 'sky' | 'rose' | 'neon' | 'rainbow' | 'meteor' | 'frost' | 'mechanical';
+export type RacketStyle = 'classic' | 'emerald' | 'sunset' | 'gold' | 'lightning' | 'flame' | 'ice' | 'sakura' | 'galaxy' | BossRewardStyle;
+export type ShuttleStyle = 'classic' | 'sky' | 'rose' | 'neon' | 'rainbow' | 'meteor' | 'frost' | 'mechanical' | BossRewardStyle;
 export type CourtStyle = 'classic' | 'neon' | 'ice' | 'space';
 export type TrailStyle = 'classic' | 'wind' | 'flame' | 'lightning' | 'rainbow' | 'galaxy';
 

@@ -3,10 +3,12 @@
   inset: 0;
   z-index: 16;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: center;
   justify-items: center;
   gap: 0.3rem;
   padding: 0 0.75rem;
+  container-type: inline-size;
   pointer-events: none;
   text-align: center;
   opacity: 0;
@@ -25,7 +27,7 @@
 .boss-awakening-title p {
   margin: 0;
   color: var(--boss-text-light);
-  font-size: clamp(0.57rem, 2.8vw, 0.8rem);
+  font-size: clamp(0.57rem, 2.8cqi, 0.8rem);
   font-weight: 900;
   letter-spacing: 0.31em;
   text-shadow: 0 1px 5px #020617;
@@ -35,9 +37,10 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0 0.24em;
+  gap: 0 0.1em;
+  max-inline-size: 100%;
   margin: 0;
-  font-size: clamp(1.26rem, 7.65vw, 4.3rem);
+  font-size: clamp(1.125rem, 7.5cqi, 4rem);
   font-weight: 1000;
   line-height: 1;
   letter-spacing: -0.05em;
@@ -46,6 +49,7 @@
 
 .boss-awakening-title h2 span {
   display: inline-block;
+  padding: 0.08em 0.12em 0.13em;
   color: var(--boss-text-light);
   background: linear-gradient(179deg, #fff 1%, var(--boss-text-light) 28%, var(--boss-text-dark) 94%);
   background-clip: text;
@@ -88,11 +92,11 @@
 
 .boss-awakening-title--control h2 span {
   animation: boss-title-thunder var(--boss-duration) cubic-bezier(.18,.85,.23,1) both;
-  --boss-title-entry: -40vw;
+  --boss-title-entry: -24%;
 }
 
 .boss-awakening-title--control h2 span:nth-child(2) {
-  --boss-title-entry: 40vw;
+  --boss-title-entry: 24%;
 }
 
 .boss-awakening-title--defense {

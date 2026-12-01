@@ -1,5 +1,5 @@
 import type { CourtStyle, RacketStyle, ShuttleStyle, TrailStyle } from '../../types';
-import { GAME_COSMETIC_ITEMS, type CosmeticRarity } from './gameCosmetics';
+import { GAME_COSMETIC_ITEMS, getBossRewardOpponent, type CosmeticRarity } from './gameCosmetics';
 
 export type EffectQuality = 'high' | 'medium' | 'low';
 export type EffectEvent = 'hit' | 'smash' | 'score' | 'win';
@@ -31,6 +31,9 @@ const RACKET_MOTIFS: Record<Exclude<RacketStyle, 'classic'>, Motif> = {
   sakura: motif('racket_sakura', 'petal', '#f472b6', '#fbcfe8'),
   gold: motif('racket_gold', 'crown', '#fbbf24', '#fef3c7'),
   galaxy: motif('racket_galaxy', 'star', '#a78bfa', '#67e8f9', '#f5d0fe'),
+  'boss-power': motif('racket_boss-power', 'flame', '#fb4a10', '#ffb644', '#fff8cc'),
+  'boss-control': motif('racket_boss-control', 'bolt', '#9252ff', '#c39cff', '#faf2ff'),
+  'boss-defense': motif('racket_boss-defense', 'hex', '#16c6c9', '#6cf7df', '#eaffff'),
 };
 const SHUTTLE_MOTIFS: Record<Exclude<ShuttleStyle, 'classic'>, Motif> = {
   sky: motif('shuttle_sky', 'gust', '#7dd3fc', '#e0f2fe'),
@@ -40,6 +43,9 @@ const SHUTTLE_MOTIFS: Record<Exclude<ShuttleStyle, 'classic'>, Motif> = {
   rainbow: motif('shuttle_rainbow', 'spectrum', ...SPECTRUM),
   neon: motif('shuttle_neon', 'pulse', '#c084fc', '#22d3ee'),
   mechanical: motif('shuttle_mechanical', 'hex', '#67e8f9', '#e2e8f0'),
+  'boss-power': RACKET_MOTIFS['boss-power'],
+  'boss-control': RACKET_MOTIFS['boss-control'],
+  'boss-defense': RACKET_MOTIFS['boss-defense'],
 };
 const TRAIL_STAR = motif('trail_galaxy', 'star', '#c084fc', '#f5d0fe', '#fef3c7');
 
@@ -289,8 +295,13 @@ function drawRacketResponse(
   ctx: CanvasRenderingContext2D, style: Exclude<RacketStyle, 'classic'>, center: CosmeticPoint, kind: EffectEvent,
   t: number, quality: EffectQuality, heading: number,
 ) {
-  const { rarity } = RACKET_MOTIFS[style];
+  const theme = RACKET_MOTIFS[style];
+  const { rarity } = theme;
   if ((kind === 'score' && rarity < 3) || (kind === 'win' && rarity < 4)) return;
+  if (getBossRewardOpponent(style)) {
+    drawResponse(ctx, theme, center, kind, t, quality, 0.83, heading);
+    return;
+  }
   const smash = kind === 'smash';
   const celebration = kind === 'score' || kind === 'win';
   const low = quality === 'low';

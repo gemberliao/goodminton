@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Check, Coins, X, Zap } from 'lucide-react';
+import { ArrowLeft, Check, Coins, Lock, X, Zap } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import {
   COSMETIC_CATEGORIES, COSMETIC_RARITIES, GAME_COSMETIC_ITEMS, getEquippedStyle,
   type CosmeticCategory, type GameCosmeticItem,
 } from './gameCosmetics';
+import { BOSS_OPPONENTS } from './shuttleBoss';
 
 interface GameCosmeticsShopProps {
   onBack: () => void;
@@ -26,7 +27,8 @@ export const GameCosmeticsShop: React.FC<GameCosmeticsShopProps> = ({ onBack, on
     .map((purchase) => purchase.item_id));
 
   const handleItem = async (item: GameCosmeticItem) => {
-    if (workingItemId !== null || getEquippedStyle(item.category, loadout) === item.style) return;
+    if (workingItemId !== null || getEquippedStyle(item.category, loadout) === item.style
+      || (item.bossReward && !ownedItemIds.has(item.id))) return;
     setWorkingItemId(item.id);
     setMessage(null);
     try {
@@ -84,7 +86,8 @@ export const GameCosmeticsShop: React.FC<GameCosmeticsShopProps> = ({ onBack, on
         <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
           {GAME_COSMETIC_ITEMS.filter((item) => item.category === category).map((item) => {
             const equipped = equippedStyle === item.style;
-            const owned = item.price === 0 || equipped || ownedItemIds.has(item.id);
+            const owned = (!item.bossReward && item.price === 0) || equipped || ownedItemIds.has(item.id);
+            const unlockLabel = item.bossReward && !owned ? `擊敗${BOSS_OPPONENTS[item.bossReward].label}解鎖` : null;
             const affordable = balance >= item.price;
             const working = workingItemId === item.id;
             return (
@@ -94,15 +97,15 @@ export const GameCosmeticsShop: React.FC<GameCosmeticsShopProps> = ({ onBack, on
                 <div className="relative">
                   <CosmeticPreview item={item} />
                   <span className="pointer-events-none absolute left-1 top-1 rounded bg-slate-950/90 px-1.5 py-0.5 text-[11px] font-semibold text-slate-200">
-                    {COSMETIC_RARITIES[item.rarity]}
+                    {item.bossReward ? '魔王獎勵' : COSMETIC_RARITIES[item.rarity]}
                   </span>
                 </div>
                 <h3 className="mt-2 break-words text-center text-sm font-black leading-tight text-white">{item.name}</h3>
                 <button
                   type="button"
-                  disabled={equipped || workingItemId !== null || (!owned && !affordable)}
+                  disabled={equipped || workingItemId !== null || Boolean(unlockLabel) || (!owned && !affordable)}
                   onClick={() => void handleItem(item)}
-                  aria-label={`${item.name}，${equipped ? '已裝備' : owned ? '裝備' : `購買，${item.price} 枚金幣${affordable ? '' : '，金幣不足'}`}`}
+                  aria-label={`${item.name}，${equipped ? '已裝備' : owned ? '裝備' : unlockLabel ?? `購買，${item.price} 枚金幣${affordable ? '' : '，金幣不足'}`}`}
                   className={`mt-2 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border px-1.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-emerald-300 ${equipped
                     ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200'
                     : 'border-white/10 bg-slate-800/85 text-slate-100 enabled:hover:border-emerald-400/50'}`}
@@ -110,6 +113,7 @@ export const GameCosmeticsShop: React.FC<GameCosmeticsShopProps> = ({ onBack, on
                   {equipped ? <><Check aria-hidden="true" className="h-4 w-4" />已裝備</>
                     : working ? (owned ? '裝備中…' : '購買中…')
                     : owned ? '裝備'
+                    : unlockLabel ? <><Lock aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-amber-300" /><span>{unlockLabel}</span></>
                     : <><Coins aria-hidden="true" className="h-4 w-4 text-amber-300" /><span className="tabular-nums text-amber-100">{item.price}</span></>}
                 </button>
               </article>

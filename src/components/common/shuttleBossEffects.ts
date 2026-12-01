@@ -339,25 +339,28 @@ export class BossEffects {
     ctx.restore();
   }
 
-  drawRacket(ctx: CanvasRenderingContext2D, boss: BossMatch, cpu: Point, radius: number, now: number, reduced: boolean) {
+  drawRacket(
+    ctx: CanvasRenderingContext2D, boss: Pick<BossMatch, 'opponent' | 'shieldLayers'>, position: Point,
+    radius: number, now: number, reduced: boolean, trackMotion = true,
+  ) {
     const color = BOSS_EFFECT_COLORS[boss.opponent];
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     const last = this.motion[(this.nextMotion + this.motion.length - 1) % this.motion.length];
-    if (boss.opponent !== 'defense' && now - this.lastMotion >= 30 && Math.hypot(cpu.x - last.x, cpu.y - last.y) >= 3) {
+    if (trackMotion && boss.opponent !== 'defense' && now - this.lastMotion >= 30 && Math.hypot(position.x - last.x, position.y - last.y) >= 3) {
       const entry = this.motion[this.nextMotion];
-      entry.x = cpu.x;
-      entry.y = cpu.y;
+      entry.x = position.x;
+      entry.y = position.y;
       entry.at = now;
       this.lastMotion = now;
       this.nextMotion = (this.nextMotion + 1) % this.motion.length;
     }
-    if (!reduced && boss.opponent !== 'defense') {
+    if (trackMotion && !reduced && boss.opponent !== 'defense') {
       ctx.strokeStyle = color.light;
       ctx.lineWidth = 1.7;
       for (const point of this.motion) {
         const fade = 1 - range(now - point.at, 0, 145);
-        if (fade <= 0 || Math.hypot(cpu.x - point.x, cpu.y - point.y) < 5) continue;
+        if (fade <= 0 || Math.hypot(position.x - point.x, position.y - point.y) < 5) continue;
         if (boss.opponent === 'power') {
           flames(ctx, point.x, point.y, radius * 0.75, now - 45, fade * 0.25, 5);
         } else {
@@ -366,7 +369,7 @@ export class BossEffects {
         }
       }
     }
-    const { x, y } = cpu;
+    const { x, y } = position;
     if (boss.opponent === 'power') {
       flames(ctx, x, y, radius, now, reduced ? 0.42 : 0.73, reduced ? 5 : 9);
     } else if (boss.opponent === 'control') {
@@ -388,7 +391,7 @@ export class BossEffects {
       hex(ctx, x, y, radius * (1.16 + layers * 0.045), -Math.PI / 6, 0.70);
       ctx.globalAlpha = pulse * (0.45 + layers * 0.12);
       ctx.stroke();
-      for (let i = 0; i < 3; i += 1) {
+      for (let i = 0; trackMotion && i < 3; i += 1) {
         const start = i * TAU / 3 - Math.PI / 2;
         ctx.strokeStyle = i < layers ? color.core : '#17566c';
         ctx.globalAlpha = i < layers ? pulse * 0.88 : 0.42;
@@ -457,9 +460,9 @@ export class BossEffects {
     ctx.restore();
   }
 
-  drawProjectile(ctx: CanvasRenderingContext2D, style: 'control' | 'fireball', points: Point[], now: number, fade: number, reduced: boolean) {
+  drawProjectile(ctx: CanvasRenderingContext2D, style: 'control' | 'defense' | 'fireball', points: Point[], now: number, fade: number, reduced: boolean) {
     if (points.length < 2 || fade <= 0) return;
-    const color = BOSS_EFFECT_COLORS[style === 'fireball' ? 'power' : 'control'];
+    const color = BOSS_EFFECT_COLORS[style === 'fireball' ? 'power' : style];
     const head = points[points.length - 1];
     const tail = points[0];
     ctx.save();
@@ -468,13 +471,17 @@ export class BossEffects {
     ctx.strokeStyle = color.light;
     ctx.lineWidth = style === 'control' ? 2 : 2.8;
     const seed = Math.floor(now / 55);
-    for (let i = 1; i < points.length; i += 2) {
+    for (let i = 1; i < points.length; i += style === 'defense' ? 4 : 2) {
       const a = points[i - 1];
       const b = points[i];
       if (Math.hypot(b.x - a.x, b.y - a.y) < 1) continue;
       const t = i / (points.length - 1);
       ctx.globalAlpha = fade * t * (reduced ? 0.57 : 0.85);
       if (style === 'control') bolt(ctx, a.x, a.y, b.x, b.y, 4 + t * 8, seed + i, 3);
+      else if (style === 'defense') {
+        hex(ctx, b.x, b.y, 2 + t * 3, now / 450 + t * Math.PI);
+        ctx.stroke();
+      }
       else {
         const drift = (hash(i * 2 + seed) - 0.5) * 16;
         ctx.beginPath();

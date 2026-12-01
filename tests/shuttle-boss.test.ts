@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  BOSS_AWAKENING_MS, BOSS_DEFENSE_TUNING, INFERNO_CHARGE_MS, beginBossAwakening, blockGuardianSmash,
-  chooseBossDefense, chooseControlReturn, completeBossAwakening, createBossDraw, getBossFlightDuration,
+  BOSS_AWAKENING_MS, INFERNO_CHARGE_MS, beginBossAwakening, blockGuardianSmash,
+  chooseBossDefense, chooseControlReturn, completeBossAwakening, createBossDraw, getBossDefenseTuning, getBossFlightDuration,
   getBossTimingEffects, guardianCanBlockSmash, hasThunderReturnProtection, registerInfernoReturn, startBossMatch,
   type BossOpponent,
 } from '../src/components/common/shuttleBoss';
@@ -53,23 +53,35 @@ test('the control opponent uses four flat-drive lanes before targeting the actua
   assert.deepEqual(chooseControlReturn(control, 0.8, 0.09), { targetDepth: 0.16, targetY: 0.16 });
 });
 
-test('Thunder protects only the first three returns of each awakened rally', () => {
+test('Thunder protects only the first five returns of each awakened rally', () => {
   const thunder = match('control');
   assert.equal(hasThunderReturnProtection(thunder, 0), false);
   assert.ok(beginBossAwakening(thunder, 3, 0));
   assert.ok(completeBossAwakening(thunder, BOSS_AWAKENING_MS));
-  assert.deepEqual([0, 1, 2, 3, 4].map((returns) => hasThunderReturnProtection(thunder, returns)),
-    [true, true, true, false, false]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((returns) => hasThunderReturnProtection(thunder, returns)),
+    [true, true, true, true, true, false, false]);
   assert.equal(hasThunderReturnProtection(thunder, 0), true);
   assert.equal(hasThunderReturnProtection({ ...thunder, opponent: 'power' }, 0), false);
   assert.equal(hasThunderReturnProtection(null, 0), false);
 });
 
 test('Thunder and Inferno both get faster movement and fewer random defensive misses', () => {
+  const standard = getBossDefenseTuning(null);
   for (const opponent of ['power', 'control'] as const) {
-    assert.ok(BOSS_DEFENSE_TUNING[opponent].movementScale > 1);
-    assert.ok(BOSS_DEFENSE_TUNING[opponent].missScale < BOSS_DEFENSE_TUNING.defense.missScale);
+    const tuning = getBossDefenseTuning(match(opponent));
+    assert.ok(tuning.movementScale > standard.movementScale);
+    assert.ok(tuning.missScale < standard.missScale);
   }
+});
+
+test('the guardian is easier to beat before awakening and retains its shield and post-break tuning', () => {
+  const guardian = match('defense');
+  assert.deepEqual(getBossDefenseTuning(guardian), { movementScale: 1.02, missScale: 1.05, attackMissScale: 0.80 });
+  assert.ok(beginBossAwakening(guardian, 3, 0));
+  assert.ok(completeBossAwakening(guardian, BOSS_AWAKENING_MS));
+  assert.deepEqual(getBossDefenseTuning(guardian), { movementScale: 1.18, missScale: 0.85, attackMissScale: 0.38 });
+  for (let i = 0; i < 3; i += 1) blockGuardianSmash(guardian, true);
+  assert.deepEqual(getBossDefenseTuning(guardian), { movementScale: 1.18, missScale: 0.85, attackMissScale: 1 });
 });
 
 test('the defender rolls 30%, 50%, then 30% for blue-white and chooses other shots by situation', () => {

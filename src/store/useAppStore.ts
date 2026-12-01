@@ -18,6 +18,7 @@ import {
   ShuttleGameResult,
   ShuttleGameResultType,
   ShuttleGameDifficulty,
+  BossOpponent,
   CoinWallet,
   ShopPurchase,
   GameLoadout
@@ -385,10 +386,15 @@ async function syncMatchLineupDelete(eventId: string): Promise<SyncResult> {
 async function syncGameResultInsert(result: ShuttleGameResult): Promise<SyncResult> {
   if (!getSupabaseConfig().isConfigured) return { success: true };
   try {
-    const { difficulty, ...originalFields } = result;
+    const { difficulty, boss_opponent, ...originalFields } = result;
     // 困難是資料庫預設值，也可寫入尚未套用難度欄位的舊版資料庫。
     const payload = difficulty && difficulty !== 'hard' ? { ...originalFields, difficulty } : originalFields;
-    const { error } = await supabase.from('game_results').insert(payload);
+    const resultPayload: ShuttleGameResult = boss_opponent ? { ...payload, boss_opponent } : payload;
+    const { error } = await supabase.from('game_results').insert(resultPayload);
+    if (boss_opponent && error && ['PGRST204', '42703'].includes(error.code) && /\bboss_opponent\b/.test(error.message)) {
+      const { error: legacyError } = await supabase.from('game_results').insert(payload);
+      return legacyError ? reportSupabaseError('遊戲戰績寫入', legacyError) : { success: true };
+    }
     return error ? reportSupabaseError('遊戲戰績寫入', error) : { success: true };
   } catch (error: unknown) {
     return reportSupabaseError('遊戲戰績寫入', error);
@@ -451,7 +457,8 @@ interface AppState {
     result: ShuttleGameResultType,
     playerScore: number,
     cpuScore: number,
-    difficulty: ShuttleGameDifficulty
+    difficulty: ShuttleGameDifficulty,
+    bossOpponent?: BossOpponent,
   ) => Promise<SyncResult>;
   buyShopItem: (itemId: string) => Promise<SyncResult>;
   equipGameItem: (itemId: string) => Promise<SyncResult>;
@@ -919,7 +926,7 @@ export const useAppStore = create<AppState>()(
         return sync;
       },
 
-      recordGameResult: async (result, playerScore, cpuScore, difficulty) => {
+      recordGameResult: async (result, playerScore, cpuScore, difficulty, bossOpponent) => {
         const userId = get().currentUser.id;
         if (!userId) return { success: false, message: '找不到目前玩家。' };
 
@@ -928,6 +935,7 @@ export const useAppStore = create<AppState>()(
           user_id: userId,
           result,
           difficulty,
+          boss_opponent: difficulty === 'boss' ? bossOpponent : undefined,
           player_score: playerScore,
           cpu_score: cpuScore,
           played_at: new Date().toISOString()
@@ -975,7 +983,7 @@ export const useAppStore = create<AppState>()(
           });
           if (error) {
             if (/ITEM_NOT_OWNED/i.test(error.message)) {
-              return { success: false, message: '請先購買這個樣式。' };
+              return { success: false, message: '請先取得這個樣式。' };
             }
             return reportSupabaseError('遊戲裝備切換', error);
           }

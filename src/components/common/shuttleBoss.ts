@@ -1,24 +1,32 @@
+import type { BossOpponent } from '../../types';
+
+export type { BossOpponent } from '../../types';
+
 export const BOSS_OPPONENTS = {
   power: { label: '重砲型', title: 'INFERNO BURST' },
   control: { label: '控場型', title: 'THUNDER DOMAIN' },
   defense: { label: '防守型', title: 'ETERNAL GUARDIAN' },
-} as const;
+} as const satisfies Record<BossOpponent, { label: string; title: string }>;
 
 export const BOSS_AWAKENING_MS = 2200;
 export const INFERNO_CHARGE_MS = { opening: 680, awakened: 340 } as const;
 export const GUARDIAN_SHIELD_MAX = 3;
-export const BOSS_DEFENSE_TUNING = {
+const GUARDIAN_AWAKENED_DEFENSE = { movementScale: 1.18, missScale: 0.85 };
+const DEFENSE_TUNING = {
+  standard: { movementScale: 1, missScale: 1 },
   power: { movementScale: 1.20, missScale: 0.58 },
   control: { movementScale: 1.25, missScale: 0.55 },
-  defense: { movementScale: 1.18, missScale: 0.85 },
+  guardianOpening: { movementScale: 1.02, missScale: 1.05, attackMissScale: 0.80 },
+  guardianAwakened: { ...GUARDIAN_AWAKENED_DEFENSE, attackMissScale: 0.38 },
+  guardianShieldBroken: { ...GUARDIAN_AWAKENED_DEFENSE, attackMissScale: 1 },
 } as const;
 const FIREBALL_SPEED = 1.45;
 const INFERNO_BASE_SPEED = 1.15;
 const THUNDER_OPENING_SPEED = 1.10;
 const THUNDER_AWAKENING_MULTIPLIER = 1.30;
+const THUNDER_PROTECTED_RETURNS = 5;
 const GUARDIAN_BASE_SPEED = 1.15;
 const GUARDIAN_SMASH_SPEED = 0.80;
-export type BossOpponent = keyof typeof BOSS_OPPONENTS;
 export type BossShotEffect = 'fireball' | 'thunder-drive' | 'blue-white' | 'green' | 'guardian-smash';
 type CourtZone = 'front' | 'mid' | 'back';
 
@@ -29,6 +37,17 @@ export interface BossMatch {
   awakened: boolean;
   shieldLayers: number;
   infernoReturnsUntilFireball: number;
+}
+
+export function getBossDefenseTuning(boss: BossMatch | null): {
+  movementScale: number;
+  missScale: number;
+  attackMissScale?: number;
+} {
+  if (!boss) return DEFENSE_TUNING.standard;
+  if (boss.opponent !== 'defense') return DEFENSE_TUNING[boss.opponent];
+  if (!boss.awakened) return DEFENSE_TUNING.guardianOpening;
+  return boss.shieldLayers > 0 ? DEFENSE_TUNING.guardianAwakened : DEFENSE_TUNING.guardianShieldBroken;
 }
 
 export function createBossDraw(random = Math.random) {
@@ -85,7 +104,7 @@ export function completeBossAwakening(boss: BossMatch, now: number, random = Mat
 }
 
 export function hasThunderReturnProtection(boss: BossMatch | null, completedReturns: number) {
-  return boss?.opponent === 'control' && boss.awakened && completedReturns < 3;
+  return boss?.opponent === 'control' && boss.awakened && completedReturns < THUNDER_PROTECTED_RETURNS;
 }
 
 export function guardianCanBlockSmash(boss: BossMatch | null, playerSmash: boolean) {

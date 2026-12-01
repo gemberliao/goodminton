@@ -270,8 +270,8 @@ export const Navbar: React.FC<Props> = ({ onToggleSidebar, showSidebarToggle = t
       {isGameOpen && (
         <ShuttleSmashGameModal
           onClose={() => setIsGameOpen(false)}
-          onGameComplete={({ winner, playerScore, cpuScore, difficulty }) => (
-            recordGameResult(winner === 'player' ? 'win' : 'loss', playerScore, cpuScore, difficulty)
+          onGameComplete={({ winner, playerScore, cpuScore, difficulty, bossOpponent }) => (
+            recordGameResult(winner === 'player' ? 'win' : 'loss', playerScore, cpuScore, difficulty, bossOpponent)
           )}
         />
       )}

@@ -1,4 +1,4 @@
-import type { CourtStyle, GameLoadout, RacketStyle, ShuttleStyle, TrailStyle } from '../../types';
+import type { BossOpponent, CourtStyle, GameLoadout, RacketStyle, ShuttleStyle, TrailStyle } from '../../types';
 
 export const COSMETIC_CATEGORIES = [
   { id: 'racket', label: '球拍', field: 'racket_style' },
@@ -25,6 +25,7 @@ export interface GameCosmeticItem {
   rarity: CosmeticRarity;
   accent: string;
   artwork?: string;
+  bossReward?: BossOpponent;
 }
 
 export type CosmeticRarity = 0 | 1 | 2 | 3 | 4;
@@ -48,6 +49,29 @@ function item<C extends CosmeticCategory>(
     artwork: hasArtwork ? `${folders[category]}/${style}.webp` : undefined,
   };
 }
+
+const BOSS_REWARD_OPPONENTS: Partial<Record<RacketStyle | ShuttleStyle, BossOpponent>> = {
+  'boss-power': 'power',
+  'boss-control': 'control',
+  'boss-defense': 'defense',
+};
+
+export function getBossRewardOpponent(style: RacketStyle | ShuttleStyle) {
+  return BOSS_REWARD_OPPONENTS[style];
+}
+
+function bossReward(opponent: BossOpponent, racket: string, shuttle: string, accent: string): GameCosmeticItem[] {
+  return [
+    { ...item('racket', `boss-${opponent}`, racket, 0, accent, false), rarity: 4, bossReward: opponent },
+    { ...item('shuttle', `boss-${opponent}`, shuttle, 0, accent, false), rarity: 4, bossReward: opponent },
+  ];
+}
+
+export const BOSS_REWARD_ITEMS = [
+  ...bossReward('power', '炎獄球拍', '炎獄火球', '#ff9f43'),
+  ...bossReward('control', '雷域球拍', '雷域羽球', '#b596ff'),
+  ...bossReward('defense', '守護球拍', '守護羽球', '#6cf7df'),
+];
 
 export const GAME_COSMETIC_ITEMS: readonly GameCosmeticItem[] = [
   item('racket', 'classic', '經典球拍', 0, '#7dd3fc', false),
@@ -77,6 +101,7 @@ export const GAME_COSMETIC_ITEMS: readonly GameCosmeticItem[] = [
   item('trail', 'lightning', '電流軌跡', 7, '#67e8f9'),
   item('trail', 'rainbow', '彩虹軌跡', 8, '#f0abfc'),
   item('trail', 'galaxy', '星空軌跡', 9, '#c4b5fd'),
+  ...BOSS_REWARD_ITEMS,
 ];
 
 export function getEquippedStyle(category: CosmeticCategory, loadout?: GameLoadout) {
@@ -101,6 +126,9 @@ export const RACKET_VISUALS: Record<RacketStyle, RacketVisual> = {
   ice: { frame: '#a5f3fc', handle: '#0891b2', fill: '#a5f3fc26', glow: '#a5f3fc99' },
   sakura: { frame: '#f9a8d4', handle: '#db2777', fill: '#f9a8d426', glow: '#f9a8d499' },
   galaxy: { frame: '#c4b5fd', handle: '#7c3aed', fill: '#c4b5fd26', glow: '#a78bfab3' },
+  'boss-power': { frame: '#ffd08a', handle: '#c2410c', fill: '#fb4a102a', glow: '#ff8131bf' },
+  'boss-control': { frame: '#e5d5ff', handle: '#7c3aed', fill: '#9252ff2a', glow: '#b596ffbf' },
+  'boss-defense': { frame: '#b6fff1', handle: '#0f766e', fill: '#16c6c92a', glow: '#6cf7dfbf' },
 };
 
 interface ShuttleVisual {
@@ -123,6 +151,9 @@ export const SHUTTLE_VISUALS: Record<ShuttleStyle, ShuttleVisual> = {
   meteor: { feather: '#fbbf24', band: '#ea580c', cork: '#fff7d6', stroke: '#fde68a', glow: '#fb923caa', effectLevel: 2, featherGradient: ['#fff7d6', '#fbbf24', '#f97316'] },
   frost: { feather: '#bae6fd', band: '#2563eb', cork: '#ecfeff', stroke: '#67e8f9', glow: '#67e8f999', effectLevel: 2, featherGradient: ['#eff6ff', '#7dd3fc'] },
   mechanical: { feather: '#94a3b8', band: '#155e75', cork: '#e2e8f0', stroke: '#cbd5e1', glow: '#22d3eeaa', effectLevel: 4, featherGradient: ['#f1f5f9', '#64748b', '#cbd5e1'], core: '#67e8f9' },
+  'boss-power': { feather: '#ff9f43', band: '#c2410c', cork: '#fff8cc', stroke: '#ffdb89', glow: '#ff681c', effectLevel: 4, featherGradient: ['#fb4a10', '#fff0ae', '#fb4a10'], core: '#ffffff' },
+  'boss-control': { feather: '#c39cff', band: '#6d28d9', cork: '#faf2ff', stroke: '#e9d5ff', glow: '#9252ff', effectLevel: 4, featherGradient: ['#7c3aed', '#faf2ff', '#7c3aed'], core: '#c39cff' },
+  'boss-defense': { feather: '#6cf7df', band: '#0e7490', cork: '#eaffff', stroke: '#a9ffe6', glow: '#16c6c9', effectLevel: 4, featherGradient: ['#0d9488', '#eaffff', '#0d9488'], core: '#6cf7df' },
 };
 
 export const COURT_VISUALS = {

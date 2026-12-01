@@ -3,7 +3,7 @@ import { Coins, Gamepad2, Pause, Play, RotateCcw, ShoppingBag, Trophy, X, Zap } 
 import { useAppStore } from '../../store/useAppStore';
 import type { SyncResult } from '../../lib/supabaseErrors';
 import { GameCosmeticsShop } from './GameCosmeticsShop';
-import { COURT_VISUALS, RACKET_VISUALS, SHUTTLE_VISUALS } from './gameCosmetics';
+import { BOSS_REWARD_ITEMS, COURT_VISUALS, RACKET_VISUALS, SHUTTLE_VISUALS, getBossRewardOpponent } from './gameCosmetics';
 import {
   drawCourtDecoration, drawFlightTrail, drawRacketAccent, drawShuttleAccent, drawTrailTimingTarget,
   getFlightTrailWindow,
@@ -13,9 +13,9 @@ import {
 } from './gameCosmeticEvents';
 import { FlightHistory } from './gameFlightHistory';
 import {
-  BOSS_AWAKENING_MS, BOSS_DEFENSE_TUNING, BOSS_OPPONENTS, GUARDIAN_SHIELD_MAX, INFERNO_CHARGE_MS,
+  BOSS_AWAKENING_MS, BOSS_OPPONENTS, GUARDIAN_SHIELD_MAX, INFERNO_CHARGE_MS,
   beginBossAwakening, blockGuardianSmash, chooseBossDefense, chooseControlReturn, completeBossAwakening,
-  getBossFlightDuration, getBossTimingEffects, guardianCanBlockSmash, hasThunderReturnProtection,
+  getBossDefenseTuning, getBossFlightDuration, getBossTimingEffects, guardianCanBlockSmash, hasThunderReturnProtection,
   registerInfernoReturn, startBossMatch, type BossMatch, type BossOpponent, type BossShotEffect,
 } from './shuttleBoss';
 import { BOSS_AWAKENED_COURTS, BOSS_EFFECT_COLORS, BossEffects } from './shuttleBossEffects';
@@ -448,6 +448,7 @@ interface ShuttleSmashGameModalProps {
     playerScore: number;
     cpuScore: number;
     difficulty: ShuttleGameDifficulty;
+    bossOpponent?: BossOpponent;
   }) => Promise<SyncResult>;
 }
 
@@ -661,6 +662,7 @@ const GameIntroBackground = () => {
 
 export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ onClose, onGameComplete }) => {
   const currentUserId = useAppStore((state) => state.currentUser.id);
+  const shopPurchases = useAppStore((state) => state.shopPurchases);
   const equippedLoadout = useAppStore((state) => state.gameLoadouts.find((loadout) => loadout.user_id === state.currentUser.id));
   const [effects] = useState(() => new CosmeticEvents());
   const [bossEffects] = useState(() => new BossEffects());
@@ -770,6 +772,11 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
   const [winner, setWinner] = useState<'player' | 'cpu' | null>(null);
   const [waitingForServe, setWaitingForServe] = useState(false);
   const [isShopOpen, setIsShopOpen] = useState(false);
+  const bossRewardItems = phase === 'finished' && bossOpponent
+    ? BOSS_REWARD_ITEMS.filter((item) => item.bossReward === bossOpponent) : [];
+  const hasBossRewards = bossRewardItems.length > 0 && bossRewardItems.every((item) =>
+    shopPurchases.some((purchase) => purchase.user_id === currentUserId && purchase.item_id === item.id),
+  );
 
   useEffect(() => {
     onGameCompleteRef.current = onGameComplete;
@@ -1029,6 +1036,7 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
           playerScore: arena.playerScore,
           cpuScore: arena.cpuScore,
           difficulty: matchDifficultyRef.current,
+          bossOpponent: bossMatch?.opponent,
         }).then((sync) => {
           if (finishedMatch !== matchNumberRef.current) return;
           if (sync.success) {
@@ -1164,8 +1172,8 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
       if (receiver === 'player' && matchDifficultyRef.current === 'easy' && shotQuality !== 'bad') {
         duration *= EASY_RULES.cpuReturnDurationScale;
       }
-      const bossOpponent = bossMatchRef.current?.opponent;
-      if (receiver === 'player') duration = getBossFlightDuration(duration, bossMatchRef.current, bossShot);
+      const bossMatch = bossMatchRef.current;
+      if (receiver === 'player') duration = getBossFlightDuration(duration, bossMatch, bossShot);
       const resolvedArcScale = profile.arcScale * (1.08 - power * 0.13) * qualityPhysics.arcScale;
       const receiverX = receiver === 'cpu' ? arena.cpuX : arena.playerX;
       const receiverY = receiver === 'cpu' ? arena.cpuY : arena.playerY;
@@ -1183,8 +1191,8 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
         receiverY,
       });
       const cpuDistanceToTarget = Math.hypot(arena.cpuX - targetX, arena.cpuY - resolvedTargetY);
-      const defenseTuning = bossOpponent ? BOSS_DEFENSE_TUNING[bossOpponent] : null;
-      const cpuSetupSeconds = cpuDistanceToTarget / (GAME_CONFIG.aiMoveSpeed * (defenseTuning?.movementScale ?? 1));
+      const defenseTuning = getBossDefenseTuning(bossMatch);
+      const cpuSetupSeconds = cpuDistanceToTarget / (GAME_CONFIG.aiMoveSpeed * defenseTuning.movementScale);
       const speedPressure = clamp((900 - duration) / 520, 0, 1);
       const perfectMissChance = clamp(0.2 + speedPressure * 0.25 + cpuDistanceToTarget * 0.18, 0.2, 0.56);
       const isPlayerDefensiveCounter = receiver === 'cpu' && arena.lastHitDefensivePerfect;
@@ -1209,11 +1217,8 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
       const isEasySmash = easyMode && shotType === 'smash';
       const shotLandingIsOut = isLandingOutOfBounds(targetX, resolvedTargetY);
       const isPlayerAttack = receiver === 'cpu' && (isPlayerPowerShot || isAttackingShot);
-      const guardianShieldBroken = bossOpponent === 'defense' && bossMatchRef.current?.awakened
-        && bossMatchRef.current.shieldLayers === 0;
-      const bossMissScale = guardianShieldBroken && isPlayerAttack ? 1
-        : bossOpponent === 'defense' && isPlayerAttack ? 0.38 : defenseTuning?.missScale ?? 1;
-      const thunderProtected = hasThunderReturnProtection(bossMatchRef.current, arena.cpuReturnsThisRally);
+      const missScale = isPlayerAttack ? defenseTuning.attackMissScale ?? defenseTuning.missScale : defenseTuning.missScale;
+      const thunderProtected = hasThunderReturnProtection(bossMatch, arena.cpuReturnsThisRally);
 
       arena.flightStartX = startX;
       arena.flightStartY = startY;
@@ -1242,7 +1247,7 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
             isUnreturnablePowerShot
             || (isEasySmash
               ? Math.random() < EASY_RULES.smashMissChance
-              : shotQualityBreakdown.total >= cpuMissQualityThreshold && Math.random() < cpuMissChance * bossMissScale)
+              : shotQualityBreakdown.total >= cpuMissQualityThreshold && Math.random() < cpuMissChance * missScale)
           ))
         );
       arena.shotArcScale = resolvedArcScale;
@@ -1541,15 +1546,9 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
         return buildAiShot(reply.shot, targetY, reply.effect ? 'perfect' : 'normal',
           reply.effect === 'blue-white', false, reply.effect);
       }
-      if (bossMatch?.opponent === 'power') {
+      if (bossMatch?.opponent === 'power' && registerInfernoReturn(bossMatch)) {
         const targetY = arena.playerY < 0.5 ? 0.80 : 0.20;
-        if (registerInfernoReturn(bossMatch)) {
-          return buildAiShot('smash', targetY, 'perfect', false, true, 'fireball');
-        }
-        if (arena.lastPlayerWasPowerAttack && aiPreciseDefense) {
-          return buildAiShot(zone === 'front' ? 'net-shot' : 'block', targetY, 'perfect', true);
-        }
-        return buildAiShot(zone === 'front' ? 'lift' : 'clear', targetY, forcedDefense ? 'bad' : 'normal');
+        return buildAiShot('smash', targetY, 'perfect', false, true, 'fireball');
       }
 
       if (aiPreciseDefense) {
@@ -1835,7 +1834,7 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
         ? GAME_CONFIG.aiMoveSpeed * GAME_CONFIG.aiFatigue.moveSpeedScale
         : GAME_CONFIG.aiMoveSpeed;
       const bossMatch = bossMatchRef.current;
-      const defenseSpeedScale = bossMatch ? BOSS_DEFENSE_TUNING[bossMatch.opponent].movementScale : 1;
+      const defenseSpeedScale = getBossDefenseTuning(bossMatch).movementScale;
       const cpuStep = (arena.cpuWillMiss ? 0.2 : aiMoveSpeed * defenseSpeedScale) * seconds;
       arena.cpuX += clamp(cpuTargetX - arena.cpuX, -cpuStep, cpuStep);
       arena.cpuX = clamp(arena.cpuX, 0.57, 0.94);
@@ -2265,9 +2264,14 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
       const trailStyle = trailStyleRef.current;
       const isFireball = arena.bossShot === 'fireball';
       const chargeStartedAt = arena.fireballChargeStartedAt;
-      const bossProjectile = isFireball ? 'fireball'
-        : currentBoss?.awakened && currentBoss.opponent === 'control' && arena.receiver === 'player' ? 'control' : null;
-      const flightTrail = isFireball ? 'flame' : bossProjectile ? 'classic' : trailStyle;
+      const shuttleReward = getBossRewardOpponent(shuttleStyleRef.current);
+      const equippedProjectile = shuttleReward === 'power' ? 'fireball' : shuttleReward;
+      const opponentProjectile = isFireball ? 'fireball'
+        : currentBoss?.awakened && currentBoss.opponent === 'control' && arena.receiver === 'player' ? 'control'
+        : undefined;
+      const bossProjectile = opponentProjectile ?? (arena.receiver === 'cpu' ? equippedProjectile : undefined);
+      const flightTrail = isFireball || (bossProjectile === 'fireball' && trailStyle === 'classic') ? 'flame'
+        : opponentProjectile ? 'classic' : trailStyle;
       if ((flightTrail !== 'classic' || bossProjectile) && phaseRef.current === 'playing' && now >= arena.flightStartedAt) {
         const slideAt = arena.landingSlideStartedAt;
         const slideDuration = arena.shotType === 'smash' || arena.shotType === 'net-kill'
@@ -2282,7 +2286,7 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
           const points = flightHistory.sample(now, reduced && bossProjectile ? tailMs * 0.66 : tailMs, shuttleHead);
           if (flightTrail !== 'classic') {
             const crowded = courtStyleRef.current !== 'classic' && shuttleStyleRef.current !== 'classic' && racketStyleRef.current !== 'classic';
-            const opacity = isFireball && reduced ? 0.68 : crowded && !isFireball ? 0.78 : 1;
+            const opacity = bossProjectile === 'fireball' && reduced ? 0.68 : crowded && !isFireball ? 0.78 : 1;
             drawFlightTrail(context, flightTrail, points, now, fade * opacity, quality, speed, smashEffect, arena.flightStartedAt);
           }
           if (bossProjectile) bossEffects.drawProjectile(context, bossProjectile, points, now, fade, reduced);
@@ -2375,6 +2379,11 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
       const playerRacketVisual = RACKET_VISUALS[racketStyle];
       const racketRadiusX = portrait ? courtLayout.width * 0.105 : 10;
       const racketRadiusY = portrait ? 10 : courtLayout.height * 0.105;
+      const racketReward = getBossRewardOpponent(racketStyle);
+      if (racketReward) {
+        bossEffects.drawRacket(context, { opponent: racketReward, shieldLayers: GUARDIAN_SHIELD_MAX },
+          playerPosition, Math.max(racketRadiusX, racketRadiusY) * 1.05, now, reduced, false);
+      }
       if (racketStyle === 'classic') {
         // The classic racket leaves a short trace of its actual positions.
         for (const sample of arena.dragSamples) {
@@ -2407,7 +2416,7 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
         portrait,
         quality,
       );
-      if (racketStyle !== 'classic') {
+      if (racketStyle !== 'classic' && !racketReward) {
         context.save();
         context.translate(playerPosition.x, playerPosition.y);
         context.shadowColor = playerRacketVisual.glow;
@@ -2750,6 +2759,11 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
                     <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-amber-300/15 px-3 py-1.5 text-sm font-bold text-amber-200">
                       <Coins aria-hidden="true" className="h-4 w-4" />
                       勝場獎勵 +{gameRules.winCoins} 枚金幣
+                    </p>
+                  )}
+                  {winner === 'player' && resultSaved && bossRewardItems.length > 0 && (
+                    <p className="mt-2 text-xs font-bold text-emerald-100" role="status">
+                      {hasBossRewards ? `已解鎖 ${bossRewardItems.map((item) => item.name).join('、')}` : '魔王造型獎勵尚未確認入庫'}
                     </p>
                   )}
                   {resultSaveError && <p role="alert" className="mt-3 text-xs text-rose-300">{resultSaveError}</p>}
