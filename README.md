@@ -83,5 +83,5 @@ fragment balance for all unowned pets.
 
 Existing extra copies are converted once. The first copy and equipped
 companion are preserved, and original conversion counts are retained in
-the private audit table. Run `tests/pet-gacha.sql` in a test database
+the private audit table. Pre-fragment draws also receive a one-time full\nrefund to the original player’s game-coin wallet, without removing pets.\nRun `tests/pet-gacha.sql` in a test database
 with the auth, results and cosmetics setup. The test rolls back.

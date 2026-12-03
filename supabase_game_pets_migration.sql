@@ -95,6 +95,34 @@ create table if not exists goodminton_private.pet_gacha_draws (
   primary key (user_id, request_id)
 );
 
+-- One-time full game-coin refunds for pre-fragment receipts. The wallet lock
+-- above keeps the old draw code from producing another receipt during cutover.
+create table if not exists goodminton_private.pet_legacy_refunds (
+  user_id uuid not null,
+  request_id uuid not null,
+  refunded_coins integer not null check (refunded_coins > 0),
+  refunded_at timestamptz not null default now(),
+  primary key (user_id, request_id),
+  foreign key (user_id, request_id)
+    references goodminton_private.pet_gacha_draws(user_id, request_id) on delete cascade
+);
+
+with refunded_draws as (
+  insert into goodminton_private.pet_legacy_refunds (user_id, request_id, refunded_coins)
+  select user_id, request_id, cost
+  from goodminton_private.pet_gacha_draws
+  where not coalesce((results->0) ? 'fragments_earned', false)
+  on conflict (user_id, request_id) do nothing
+  returning user_id, refunded_coins
+)
+insert into public.coin_wallets as w (user_id, balance, updated_at)
+select user_id, sum(refunded_coins)::integer, clock_timestamp()
+from refunded_draws group by user_id
+on conflict (user_id) do update set balance = w.balance + excluded.balance, updated_at = excluded.updated_at;
+
+alter table goodminton_private.pet_legacy_refunds enable row level security;
+revoke all on table goodminton_private.pet_legacy_refunds from public, anon, authenticated;
+
 create or replace function goodminton_private.get_pet_state()
 returns jsonb
 language plpgsql
