@@ -1,6 +1,7 @@
 -- Apply after the game results and cosmetics migrations.
 begin;
 set local lock_timeout = '5s';
+lock table public.coin_wallets in share row exclusive mode;
 
 create schema if not exists goodminton_private;
 revoke all on schema goodminton_private from public, anon, authenticated;
@@ -28,8 +29,22 @@ create table if not exists goodminton_private.pet_gacha_config (
   ssr_weight integer not null check (ssr_weight > 0),
   check (n_weight + r_weight + sr_weight + ssr_weight = 100)
 );
-insert into goodminton_private.pet_gacha_config values (true, 30, 270, 60, 27, 10, 3)
-on conflict (id) do nothing;
+insert into goodminton_private.pet_gacha_config values (true, 10, 90, 60, 27, 10, 3)
+on conflict (id) do update set single_price = excluded.single_price, ten_price = excluded.ten_price;
+
+create table if not exists goodminton_private.pet_fragment_rules (
+  rarity text primary key check (rarity in ('N', 'R', 'SR', 'SSR')),
+  duplicate_reward integer not null check (duplicate_reward > 0),
+  redeem_cost integer not null check (redeem_cost > duplicate_reward)
+);
+insert into goodminton_private.pet_fragment_rules values
+  ('N', 1, 8), ('R', 2, 16), ('SR', 4, 32), ('SSR', 8, 64)
+on conflict (rarity) do nothing;
+
+create table if not exists goodminton_private.pet_fragment_wallets (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  balance integer not null check (balance >= 0)
+);
 
 create table if not exists goodminton_private.pet_inventory (
   user_id uuid not null references public.profiles(id) on delete cascade,
@@ -38,6 +53,30 @@ create table if not exists goodminton_private.pet_inventory (
   first_acquired_at timestamptz not null default now(),
   primary key (user_id, pet_id)
 );
+
+-- Keep an auditable record of previous copies and convert only recorded extras.
+create table if not exists goodminton_private.pet_legacy_conversions (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  pet_id text not null references goodminton_private.pet_catalog(id),
+  extra_copies integer not null check (extra_copies > 0),
+  fragments integer not null check (fragments > 0),
+  primary key (user_id, pet_id)
+);
+-- The wallet lock above serializes old draw calls so each existing extra converts exactly once.
+with converted as (
+  insert into goodminton_private.pet_legacy_conversions (user_id, pet_id, extra_copies, fragments)
+  select i.user_id, i.pet_id, i.quantity - 1, (i.quantity - 1) * r.duplicate_reward
+  from goodminton_private.pet_inventory i
+  join goodminton_private.pet_catalog c on c.id = i.pet_id
+  join goodminton_private.pet_fragment_rules r on r.rarity = c.rarity
+  where i.quantity > 1
+  on conflict (user_id, pet_id) do nothing
+  returning user_id, fragments
+)
+insert into goodminton_private.pet_fragment_wallets as w (user_id, balance)
+select user_id, sum(fragments)::integer from converted group by user_id
+on conflict (user_id) do update set balance = w.balance + excluded.balance;
+update goodminton_private.pet_inventory set quantity = 1 where quantity > 1;
 
 create table if not exists goodminton_private.pet_preferences (
   user_id uuid primary key references public.profiles(id) on delete cascade,
@@ -69,8 +108,11 @@ begin
   if player_id is null then raise exception 'PROFILE_NOT_FOUND' using errcode = '42501'; end if;
   return jsonb_build_object(
     'config', (select jsonb_build_object('single', single_price, 'ten', ten_price,
-      'rates', jsonb_build_object('N', n_weight, 'R', r_weight, 'SR', sr_weight, 'SSR', ssr_weight))
+      'rates', jsonb_build_object('N', n_weight, 'R', r_weight, 'SR', sr_weight, 'SSR', ssr_weight),
+      'fragmentRewards', (select jsonb_object_agg(rarity, duplicate_reward) from goodminton_private.pet_fragment_rules),
+      'redeemCosts', (select jsonb_object_agg(rarity, redeem_cost) from goodminton_private.pet_fragment_rules))
       from goodminton_private.pet_gacha_config),
+    'fragments', coalesce((select balance from goodminton_private.pet_fragment_wallets where user_id = player_id), 0),
     'inventory', coalesce((select jsonb_agg(jsonb_build_object('pet_id', pet_id, 'quantity', quantity, 'first_acquired_at', first_acquired_at))
       from goodminton_private.pet_inventory where user_id = player_id), '[]'::jsonb),
     'preferences', coalesce((select jsonb_build_object('equipped_pet_id', equipped_pet_id, 'visible', visible)
@@ -117,6 +159,9 @@ declare
   rolled_rarity text;
   rarity_roll double precision;
   slot integer;
+  prize_is_new boolean;
+  fragment_reward integer;
+  fragments_earned integer := 0;
 begin
   if player_id is null then raise exception 'PROFILE_NOT_FOUND' using errcode = '42501'; end if;
   if draw_request_id is null or requested_count is null or requested_count not in (1, 10) then
@@ -143,24 +188,82 @@ begin
         when rarity_roll < config.n_weight + config.r_weight + config.sr_weight then 'SR' else 'SSR' end;
       select id into strict rolled_pet from goodminton_private.pet_catalog
         where rarity = rolled_rarity order by random() limit 1;
-      insert into goodminton_private.pet_inventory as owned (user_id, pet_id, quantity)
+      insert into goodminton_private.pet_inventory (user_id, pet_id, quantity)
       values (player_id, rolled_pet, 1)
-      on conflict (user_id, pet_id) do update set quantity = owned.quantity + 1
+      on conflict (user_id, pet_id) do nothing
       returning * into prize;
+      prize_is_new := found;
+      fragment_reward := 0;
+      if not prize_is_new then
+        select * into strict prize from goodminton_private.pet_inventory
+          where user_id = player_id and pet_id = rolled_pet;
+        select duplicate_reward into strict fragment_reward from goodminton_private.pet_fragment_rules
+          where rarity = rolled_rarity;
+        fragments_earned := fragments_earned + fragment_reward;
+      end if;
       receipt.results := receipt.results || jsonb_build_array(jsonb_build_object(
-        'pet_id', rolled_pet, 'is_new', prize.quantity = 1,
+        'pet_id', rolled_pet, 'is_new', prize_is_new, 'fragments_earned', fragment_reward,
         'quantity', prize.quantity, 'first_acquired_at', prize.first_acquired_at
       ));
     end loop;
+
+    if fragments_earned > 0 then
+      insert into goodminton_private.pet_fragment_wallets as w (user_id, balance)
+        values (player_id, fragments_earned)
+        on conflict (user_id) do update set balance = w.balance + excluded.balance;
+    end if;
 
     update public.coin_wallets set balance = balance - receipt.cost, updated_at = clock_timestamp()
     where user_id = player_id returning * into wallet;
     insert into goodminton_private.pet_gacha_draws (user_id, request_id, draw_count, cost, results)
     values (player_id, draw_request_id, requested_count, receipt.cost, receipt.results);
   end if;
-  return jsonb_build_object('wallet', to_jsonb(wallet), 'results', receipt.results, 'cost', receipt.cost);
+  return jsonb_build_object('wallet', to_jsonb(wallet), 'results', receipt.results, 'cost', receipt.cost,
+    'fragments', coalesce((select balance from goodminton_private.pet_fragment_wallets where user_id = player_id), 0));
 end
 $function$;
+
+create or replace function goodminton_private.redeem_pet(target_pet_id text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  player_id uuid := public.goodminton_current_profile_id();
+  price integer;
+  remaining integer;
+  prize goodminton_private.pet_inventory%rowtype;
+begin
+  if player_id is null then raise exception 'PROFILE_NOT_FOUND' using errcode = '42501'; end if;
+  select r.redeem_cost into price from goodminton_private.pet_catalog c
+    join goodminton_private.pet_fragment_rules r on r.rarity = c.rarity where c.id = target_pet_id;
+  if not found then raise exception 'INVALID_PET' using errcode = '22023'; end if;
+
+  -- Share the draw lock: drawing and redeeming cannot award two copies or double-spend.
+  insert into public.coin_wallets (user_id, balance) values (player_id, 0) on conflict (user_id) do nothing;
+  perform 1 from public.coin_wallets where user_id = player_id for update;
+  select * into prize from goodminton_private.pet_inventory
+    where user_id = player_id and pet_id = target_pet_id;
+  if not found then
+    update goodminton_private.pet_fragment_wallets set balance = balance - price
+      where user_id = player_id and balance >= price;
+    if not found then raise exception 'INSUFFICIENT_FRAGMENTS' using errcode = 'P0001'; end if;
+    insert into goodminton_private.pet_inventory (user_id, pet_id, quantity)
+      values (player_id, target_pet_id, 1) returning * into prize;
+  end if;
+  select balance into remaining from goodminton_private.pet_fragment_wallets where user_id = player_id;
+  return jsonb_build_object('pet', jsonb_build_object('pet_id', prize.pet_id, 'quantity', prize.quantity,
+    'first_acquired_at', prize.first_acquired_at), 'fragments', coalesce(remaining, 0));
+end
+$function$;
+
+create or replace function public.goodminton_redeem_pet(target_pet_id text)
+returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $$ select goodminton_private.redeem_pet(target_pet_id); $$;
 
 create or replace function public.goodminton_get_pet_state()
 returns jsonb
@@ -202,6 +305,14 @@ revoke all on function public.goodminton_get_pet_state(), public.goodminton_set_
   public.goodminton_draw_pets(uuid, integer) from public, anon;
 grant execute on function public.goodminton_get_pet_state(), public.goodminton_set_pet_preferences(text, boolean),
   public.goodminton_draw_pets(uuid, integer) to authenticated, service_role;
+
+alter table goodminton_private.pet_fragment_rules enable row level security;
+alter table goodminton_private.pet_fragment_wallets enable row level security;
+alter table goodminton_private.pet_legacy_conversions enable row level security;
+revoke all on table goodminton_private.pet_fragment_rules, goodminton_private.pet_fragment_wallets,
+  goodminton_private.pet_legacy_conversions from public, anon, authenticated;
+revoke all on function goodminton_private.redeem_pet(text), public.goodminton_redeem_pet(text) from public, anon;
+grant execute on function goodminton_private.redeem_pet(text), public.goodminton_redeem_pet(text) to authenticated, service_role;
 
 notify pgrst, 'reload schema';
 commit;

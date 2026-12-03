@@ -8,7 +8,7 @@ import { PetSprite } from './PetSprite';
 const REVEAL_MS = 1600;
 
 export default function PetPanel() {
-  const { panel, open, config, inventory, preferences, pending, busy, message, draw, refresh, savePreferences } = usePetStore();
+  const { panel, open, config, inventory, fragments, preferences, pending, busy, message, draw, redeem, refresh, savePreferences } = usePetStore();
   const balance = useAppStore((state) => state.coinWallets.find((wallet) => wallet.user_id === state.currentUser.id)?.balance ?? 0);
   const dialog = useRef<HTMLElement>(null);
   const detail = useRef<HTMLElement>(null);
@@ -20,6 +20,8 @@ export default function PetPanel() {
   const [revealed, setRevealed] = useState(false);
   const owned = new Map(inventory.map((pet) => [pet.pet_id, pet.quantity]));
   const selectedPet = findPet(selected);
+  const redeemCost = selectedPet ? config?.redeemCosts?.[selectedPet.rarity] : undefined;
+  const earnedFragments = prizes?.reduce((sum, prize) => sum + (prize.fragments_earned ?? 0), 0) ?? 0;
 
   useEffect(() => {
     const previous = document.activeElement;
@@ -79,6 +81,16 @@ export default function PetPanel() {
           {message && <p className="pet-status" role="status">{message}
             {!config && <button type="button" onClick={() => void refresh()}>重新載入</button>}
           </p>}
+          {config?.redeemCosts && (
+            <p className="pet-status">
+              通用碎片：<strong>{fragments.toLocaleString()}</strong>
+              {panel === 'gacha' && (
+                <> · 重複寵物自動轉為碎片，可到圖鑑兌換
+                  <button type="button" onClick={() => open('collection')}>前往兌換</button>
+                </>
+              )}
+            </p>
+          )}
           {panel === 'gacha' ? (
             <>
               <div className="pet-gacha">
@@ -113,7 +125,7 @@ export default function PetPanel() {
                     </div>
                   ) : (
                     <>
-                      <header><h3>抽取結果</h3><button type="button" onClick={() => setPrizes(null)}>完成</button></header>
+                      <header><h3>抽取結果{earnedFragments > 0 && ` · +${earnedFragments} 碎片`}</h3><button type="button" onClick={() => setPrizes(null)}>完成</button></header>
                       <div className="pet-results__grid">
                         {prizes.map((prize, index) => {
                           const pet = findPet(prize.pet_id);
@@ -123,6 +135,7 @@ export default function PetPanel() {
                             <PetSprite pet={pet} action="jump" once />
                             <strong>{pet.name}</strong>
                             <small>{PET_TIERS[pet.rarity].label} {pet.rarity}</small>
+                            {Boolean(prize.fragments_earned) && <small>重複 · +{prize.fragments_earned} 碎片</small>}
                           </div>;
                         })}
                       </div>
@@ -136,7 +149,7 @@ export default function PetPanel() {
                 const pool = PET_CATALOG.filter((pet) => pet.rarity === rarity);
                 const rate = config?.rates[rarity];
                 return <section key={rarity} className="pet-pool" data-rarity={rarity}>
-                  <header><strong>{PET_TIERS[rarity].label} {rarity}</strong><span>{rate === undefined ? '—' : `${rate}% · 單隻 ${rate / pool.length}%`}</span></header>
+                  <header><strong>{PET_TIERS[rarity].label} {rarity}</strong><span>{rate === undefined ? '—' : `${rate}% · 單隻 ${rate / pool.length}%${config?.fragmentRewards ? ` · 重複 +${config.fragmentRewards[rarity]} 碎片` : ''}`}</span></header>
                   <div className="pet-pool__grid">
                     {pool.map((pet) => <div key={pet.id}><PetSprite pet={pet} still /><span>{pet.name}</span></div>)}
                   </div>
@@ -177,6 +190,19 @@ export default function PetPanel() {
                   </div>
                 </section>
               )}
+              {selectedPet && !owned.has(selectedPet.id) && redeemCost !== undefined && (
+                <section ref={detail} className="pet-detail" data-rarity={selectedPet.rarity} aria-label={`兌換${selectedPet.name}`}>
+                  <PetSprite pet={selectedPet} still scale={2} />
+                  <div>
+                    <h3>{selectedPet.name} <small>{selectedPet.rarity}</small></h3>
+                    <button type="button" className="pet-primary" disabled={busy || Boolean(pending) || fragments < redeemCost}
+                      onClick={() => void redeem(selectedPet.id)}>
+                      {fragments < redeemCost ? `還差 ${redeemCost - fragments} 碎片` : `用 ${redeemCost} 碎片兌換`}
+                    </button>
+                    {pending && <small>請先回扭蛋頁確認上一筆抽取。</small>}
+                  </div>
+                </section>
+              )}
               {PET_RARITIES.filter((rarity) => filter === 'all' || filter === rarity).map((rarity) => (
                 <section key={rarity} className="pet-pool" data-rarity={rarity}>
                   <header><strong>{PET_TIERS[rarity].label} {rarity}</strong></header>
@@ -184,13 +210,13 @@ export default function PetPanel() {
                     {PET_CATALOG.filter((pet) => pet.rarity === rarity).map((pet) => {
                       const quantity = owned.get(pet.id) ?? 0;
                       const equipped = preferences.equipped_pet_id === pet.id;
-                      return <button type="button" key={pet.id} className="pet-card" disabled={!quantity}
-                        aria-pressed={Boolean(quantity && selected === pet.id)} data-locked={quantity === 0 || undefined}
+                      return <button type="button" key={pet.id} className="pet-card" disabled={!quantity && !config?.redeemCosts}
+                        aria-pressed={selected === pet.id} data-locked={quantity === 0 || undefined}
                         onClick={() => { setSelected(pet.id); setPreviewAction('idle'); }}>
                         <span className="pet-card__sprite"><PetSprite pet={pet} still />
                           {!quantity && <LockKeyhole className="pet-card__lock" aria-hidden="true" />}</span>
                         <strong>{pet.name}</strong>
-                        <small>{equipped ? <><Check className="size-3" aria-hidden="true" />陪伴中 · {quantity}</> : quantity ? `持有 ${quantity}` : '未解鎖'}</small>
+                        <small>{equipped ? <><Check className="size-3" aria-hidden="true" />陪伴中 · {quantity}</> : quantity ? `持有 ${quantity}` : config?.redeemCosts ? `兌換 ${config.redeemCosts[rarity]} 碎片` : '未解鎖'}</small>
                       </button>;
                     })}
                   </div>
