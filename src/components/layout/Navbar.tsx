@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation, NavLink } from 'react-router-dom';
 import { useAppStore } from '../../store/useAppStore';
+import { usePetStore } from '../../store/usePetStore';
 import { isAnnouncementUnread, useAnnouncementStore } from '../../store/useAnnouncementStore';
 import { ShuttleSmashGameModal } from '../common/ShuttleSmashGameModal';
 import { PushNotificationControl } from '../common/PushNotificationControl';
@@ -17,7 +18,8 @@ import {
   Receipt,
   User,
   Crown,
-  Gamepad2
+  Gamepad2,
+  PawPrint
 } from 'lucide-react';
 
 interface Props {
@@ -250,6 +252,17 @@ export const Navbar: React.FC<Props> = ({ onToggleSidebar, showSidebarToggle = t
                         </button>
                       )}
 
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsUserMenuOpen(false);
+                          usePetStore.getState().open('gacha');
+                        }}
+                        className="flex w-full items-center space-x-2 rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold text-slate-800 hover:bg-slate-50"
+                      >
+                        <PawPrint className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                        <span>寵物扭蛋</span>
+                      </button>
                       <button
                         onClick={() => void handleLogout()}
                         className="w-full text-left px-3.5 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-50 flex items-center space-x-2 font-medium transition-colors"

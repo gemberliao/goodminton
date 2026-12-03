@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Check, Coins, Lock, X, Zap } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
+import { usePetStore } from '../../store/usePetStore';
 import {
   COSMETIC_CATEGORIES, COSMETIC_RARITIES, GAME_COSMETIC_ITEMS, getEquippedStyle,
   type CosmeticCategory, type GameCosmeticItem,
@@ -15,6 +16,7 @@ interface GameCosmeticsShopProps {
 
 export const GameCosmeticsShop: React.FC<GameCosmeticsShopProps> = ({ onBack, onClose, onStart }) => {
   const { currentUser, coinWallets, shopPurchases, gameLoadouts, buyShopItem, equipGameItem } = useAppStore();
+  const hasPet = usePetStore((state) => state.owner === currentUser.id && state.preferences.visible && Boolean(state.preferences.equipped_pet_id));
   const [category, setCategory] = useState<CosmeticCategory>('racket');
   const [workingItemId, setWorkingItemId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -53,6 +55,7 @@ export const GameCosmeticsShop: React.FC<GameCosmeticsShopProps> = ({ onBack, on
           <ArrowLeft aria-hidden="true" className="h-4 w-4" />
         </button>
         <h2 className="min-w-0 flex-1 text-base font-black leading-tight text-white sm:text-lg">遊戲裝備商店</h2>
+        {hasPet && <span className="pet-game-dock" data-pet-game-dock aria-hidden="true" />}
         <div className="flex shrink-0 items-center gap-1.5 rounded-xl border border-amber-300/20 bg-amber-300/10 px-2.5 py-2 text-amber-300" aria-label={`目前有 ${balance} 枚金幣`}>
           <Coins aria-hidden="true" className="h-4 w-4" />
           <span className="text-sm font-black tabular-nums">{balance}</span>
@@ -62,7 +65,7 @@ export const GameCosmeticsShop: React.FC<GameCosmeticsShopProps> = ({ onBack, on
         </button>
       </header>
 
-      <nav aria-label="裝備分類" className="my-3 grid shrink-0 grid-cols-4 gap-1 rounded-xl border border-white/10 bg-slate-900/70 p-1">
+      <nav aria-label="裝備分類" className="my-3 grid shrink-0 grid-cols-5 gap-1 rounded-xl border border-white/10 bg-slate-900/70 p-1">
         {COSMETIC_CATEGORIES.map(({ id, label }) => (
           <button
             key={id}
@@ -76,6 +79,10 @@ export const GameCosmeticsShop: React.FC<GameCosmeticsShopProps> = ({ onBack, on
             {label}
           </button>
         ))}
+        <button type="button" onClick={() => usePetStore.getState().open('gacha')}
+          className="min-h-10 rounded-lg border border-transparent px-1 text-sm font-bold text-slate-300 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-emerald-300">
+          扭蛋
+        </button>
       </nav>
 
       <div role="status" className="shrink-0 text-xs text-slate-200">

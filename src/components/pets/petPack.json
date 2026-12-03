@@ -1,0 +1,659 @@
+{
+  "version": "1.1-prototype",
+  "cellWidth": 64,
+  "cellHeight": 64,
+  "columns": 6,
+  "rows": 5,
+  "anchor": {
+    "x": 32,
+    "y": 52
+  },
+  "rarityWeights": {
+    "N": 60,
+    "R": 27,
+    "SR": 10,
+    "SSR": 3
+  },
+  "pets": {
+    "red-fox": {
+      "assetId": "red_fox",
+      "name": "赤狐",
+      "rarity": "R",
+      "nativeFacing": "left",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 4,
+          "frameDurationMs": 260,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 6,
+          "frameDurationMs": 125,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 6,
+          "frameDurationMs": 78,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 6,
+          "frameDurationMs": 95,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 4,
+          "frameDurationMs": 550,
+          "loop": true
+        }
+      },
+      "icon": "pets/red_fox/icon.svg",
+      "sheetPng": "pets/red_fox/spritesheet.png"
+    },
+    "frost-penguin": {
+      "assetId": "ice_penguin",
+      "name": "冰企鵝",
+      "rarity": "R",
+      "nativeFacing": "front",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 4,
+          "frameDurationMs": 260,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 6,
+          "frameDurationMs": 125,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 6,
+          "frameDurationMs": 78,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 6,
+          "frameDurationMs": 95,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 4,
+          "frameDurationMs": 550,
+          "loop": true
+        }
+      },
+      "icon": "pets/ice_penguin/icon.svg",
+      "sheetPng": "pets/ice_penguin/spritesheet.png"
+    },
+    "kung-fu-panda": {
+      "assetId": "kungfu_panda",
+      "name": "功夫熊貓",
+      "rarity": "R",
+      "nativeFacing": "front",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 4,
+          "frameDurationMs": 260,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 6,
+          "frameDurationMs": 125,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 6,
+          "frameDurationMs": 78,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 6,
+          "frameDurationMs": 95,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 4,
+          "frameDurationMs": 550,
+          "loop": true
+        }
+      },
+      "icon": "pets/kungfu_panda/icon.svg",
+      "sheetPng": "pets/kungfu_panda/spritesheet.png"
+    },
+    "ghost-orb": {
+      "assetId": "ghost_orb",
+      "name": "幽靈球",
+      "rarity": "R",
+      "nativeFacing": "front",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 4,
+          "frameDurationMs": 260,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 6,
+          "frameDurationMs": 125,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 6,
+          "frameDurationMs": 78,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 6,
+          "frameDurationMs": 95,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 4,
+          "frameDurationMs": 550,
+          "loop": true
+        }
+      },
+      "icon": "pets/ghost_orb/icon.svg",
+      "sheetPng": "pets/ghost_orb/spritesheet.png"
+    },
+    "inferno-dragon": {
+      "assetId": "inferno_dragon",
+      "name": "炎獄幼龍",
+      "rarity": "SR",
+      "nativeFacing": "right",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 4,
+          "frameDurationMs": 260,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 6,
+          "frameDurationMs": 125,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 6,
+          "frameDurationMs": 78,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 6,
+          "frameDurationMs": 95,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 4,
+          "frameDurationMs": 550,
+          "loop": true
+        }
+      },
+      "icon": "pets/inferno_dragon/icon.svg",
+      "sheetPng": "pets/inferno_dragon/spritesheet.png"
+    },
+    "thunder-spirit": {
+      "assetId": "thunder_spirit",
+      "name": "雷霆精靈",
+      "rarity": "SR",
+      "nativeFacing": "front",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 4,
+          "frameDurationMs": 260,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 6,
+          "frameDurationMs": 125,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 6,
+          "frameDurationMs": 78,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 6,
+          "frameDurationMs": 95,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 4,
+          "frameDurationMs": 550,
+          "loop": true
+        }
+      },
+      "icon": "pets/thunder_spirit/icon.svg",
+      "sheetPng": "pets/thunder_spirit/spritesheet.png"
+    },
+    "aegis-turtle": {
+      "assetId": "aegis_turtle",
+      "name": "不滅玄龜",
+      "rarity": "SR",
+      "nativeFacing": "left",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 4,
+          "frameDurationMs": 260,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 6,
+          "frameDurationMs": 125,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 6,
+          "frameDurationMs": 78,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 6,
+          "frameDurationMs": 95,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 4,
+          "frameDurationMs": 550,
+          "loop": true
+        }
+      },
+      "icon": "pets/aegis_turtle/icon.svg",
+      "sheetPng": "pets/aegis_turtle/spritesheet.png"
+    },
+    "moonshadow-fox": {
+      "assetId": "moon_fox",
+      "name": "月影靈狐",
+      "rarity": "SR",
+      "nativeFacing": "left",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 4,
+          "frameDurationMs": 260,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 6,
+          "frameDurationMs": 125,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 6,
+          "frameDurationMs": 78,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 6,
+          "frameDurationMs": 95,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 4,
+          "frameDurationMs": 550,
+          "loop": true
+        }
+      },
+      "icon": "pets/moon_fox/icon.svg",
+      "sheetPng": "pets/moon_fox/spritesheet.png"
+    },
+    "celestial-griffin": {
+      "assetId": "holy_griffin",
+      "name": "聖羽獅鷲",
+      "rarity": "SSR",
+      "nativeFacing": "left",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 4,
+          "frameDurationMs": 260,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 6,
+          "frameDurationMs": 125,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 6,
+          "frameDurationMs": 78,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 6,
+          "frameDurationMs": 95,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 4,
+          "frameDurationMs": 550,
+          "loop": true
+        }
+      },
+      "icon": "pets/holy_griffin/icon.svg",
+      "sheetPng": "pets/holy_griffin/spritesheet.png"
+    },
+    "azure-dragon": {
+      "assetId": "azure_dragon",
+      "name": "蒼龍神獸",
+      "rarity": "SSR",
+      "nativeFacing": "left",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 4,
+          "frameDurationMs": 260,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 6,
+          "frameDurationMs": 125,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 6,
+          "frameDurationMs": 78,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 6,
+          "frameDurationMs": 95,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 4,
+          "frameDurationMs": 550,
+          "loop": true
+        }
+      },
+      "icon": "pets/azure_dragon/icon.svg",
+      "sheetPng": "pets/azure_dragon/spritesheet.png"
+    },
+    "netherflame-wolf": {
+      "assetId": "nether_wolf",
+      "name": "冥焰狼王",
+      "rarity": "SSR",
+      "nativeFacing": "left",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 4,
+          "frameDurationMs": 260,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 6,
+          "frameDurationMs": 125,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 6,
+          "frameDurationMs": 78,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 6,
+          "frameDurationMs": 95,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 4,
+          "frameDurationMs": 550,
+          "loop": true
+        }
+      },
+      "icon": "pets/nether_wolf/icon.svg",
+      "sheetPng": "pets/nether_wolf/spritesheet.png"
+    },
+    "forest-spirit-deer": {
+      "assetId": "forest_deer",
+      "name": "森靈鹿",
+      "rarity": "SSR",
+      "nativeFacing": "left",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 4,
+          "frameDurationMs": 260,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 6,
+          "frameDurationMs": 125,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 6,
+          "frameDurationMs": 78,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 6,
+          "frameDurationMs": 95,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 4,
+          "frameDurationMs": 550,
+          "loop": true
+        }
+      },
+      "icon": "pets/forest_deer/icon.svg",
+      "sheetPng": "pets/forest_deer/spritesheet.png"
+    },
+    "orange-cat": {
+      "assetId": "orange_cat",
+      "name": "橘橘",
+      "rarity": "N",
+      "nativeFacing": "front",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 4,
+          "frameDurationMs": 260,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 6,
+          "frameDurationMs": 125,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 6,
+          "frameDurationMs": 78,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 6,
+          "frameDurationMs": 95,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 4,
+          "frameDurationMs": 550,
+          "loop": true
+        }
+      },
+      "icon": "pets/orange_cat/icon.svg",
+      "sheetPng": "pets/orange_cat/spritesheet.png"
+    },
+    "shiba": {
+      "assetId": "shiba",
+      "name": "柴柴",
+      "rarity": "N",
+      "nativeFacing": "left",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 4,
+          "frameDurationMs": 260,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 6,
+          "frameDurationMs": 125,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 6,
+          "frameDurationMs": 78,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 6,
+          "frameDurationMs": 95,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 4,
+          "frameDurationMs": 550,
+          "loop": true
+        }
+      },
+      "icon": "pets/shiba/icon.svg",
+      "sheetPng": "pets/shiba/spritesheet.png"
+    },
+    "little-chick": {
+      "assetId": "chick",
+      "name": "小羽",
+      "rarity": "N",
+      "nativeFacing": "left",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 4,
+          "frameDurationMs": 260,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 6,
+          "frameDurationMs": 125,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 6,
+          "frameDurationMs": 78,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 6,
+          "frameDurationMs": 95,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 4,
+          "frameDurationMs": 550,
+          "loop": true
+        }
+      },
+      "icon": "pets/chick/icon.svg",
+      "sheetPng": "pets/chick/spritesheet.png"
+    },
+    "bunny": {
+      "assetId": "bunny",
+      "name": "蹦蹦",
+      "rarity": "N",
+      "nativeFacing": "left",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 4,
+          "frameDurationMs": 260,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 6,
+          "frameDurationMs": 125,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 6,
+          "frameDurationMs": 78,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 6,
+          "frameDurationMs": 95,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 4,
+          "frameDurationMs": 550,
+          "loop": true
+        }
+      },
+      "icon": "pets/bunny/icon.svg",
+      "sheetPng": "pets/bunny/spritesheet.png"
+    }
+  }
+}

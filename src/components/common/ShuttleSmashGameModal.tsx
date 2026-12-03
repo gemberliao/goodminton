@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Coins, Gamepad2, Pause, Play, RotateCcw, ShoppingBag, Trophy, X, Zap } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
+import { usePetStore } from '../../store/usePetStore';
 import type { SyncResult } from '../../lib/supabaseErrors';
 import { GameCosmeticsShop } from './GameCosmeticsShop';
 import { BOSS_REWARD_ITEMS, COURT_VISUALS, RACKET_VISUALS, SHUTTLE_VISUALS, getBossRewardOpponent } from './gameCosmetics';
@@ -662,6 +663,7 @@ const GameIntroBackground = () => {
 
 export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ onClose, onGameComplete }) => {
   const currentUserId = useAppStore((state) => state.currentUser.id);
+  const hasPet = usePetStore((state) => state.owner === currentUserId && state.preferences.visible && Boolean(state.preferences.equipped_pet_id));
   const shopPurchases = useAppStore((state) => state.shopPurchases);
   const equippedLoadout = useAppStore((state) => state.gameLoadouts.find((loadout) => loadout.user_id === state.currentUser.id));
   const [effects] = useState(() => new CosmeticEvents());
@@ -920,7 +922,7 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape' && !usePetStore.getState().panel) onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => {
@@ -2675,6 +2677,7 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
             <div className="flex items-center gap-2 text-sky-300">
               <span className="text-xs font-black">你</span>
               <span className="text-2xl font-black tabular-nums text-white">{playerScore}</span>
+              {hasPet && (phase === 'playing' || phase === 'awakening') && <span className="pet-game-dock" data-pet-game-dock aria-hidden="true" />}
             </div>
             <div className="text-center text-[10px] font-bold tracking-wider text-slate-400">
               {gameRules.label}・先到 {gameRules.pointsToWin} 分
@@ -2792,6 +2795,12 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
           </div>
         </div>
 
+        {hasPet && phase === 'ready' && !isShopOpen && (
+          <span className="pet-game-dock absolute left-3 top-3" data-pet-game-dock aria-hidden="true" />
+        )}
+        {hasPet && phase === 'finished' && (
+          <span className="pointer-events-none absolute inset-x-3 bottom-0 h-12" data-pet-game-floor aria-hidden="true" />
+        )}
         {phase === 'ready' && (isShopOpen ? (
           <div className="absolute inset-0 z-30">
             <GameCosmeticsShop onBack={() => setIsShopOpen(false)} onClose={onClose}

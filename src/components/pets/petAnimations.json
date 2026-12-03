@@ -1,0 +1,567 @@
+{
+  "columns": 12,
+  "rows": 5,
+  "cellSize": 96,
+  "pets": {
+    "red-fox": {
+      "sheetPng": "pets/red_fox/animation-v2.png",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 7,
+          "frameDurationMs": 180,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 8,
+          "frameDurationMs": 93,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 10,
+          "frameDurationMs": 62,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 9,
+          "frameDurationMs": 81,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 7,
+          "frameDurationMs": 465,
+          "loop": true
+        }
+      }
+    },
+    "frost-penguin": {
+      "sheetPng": "pets/ice_penguin/animation-v2.png",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 6,
+          "frameDurationMs": 195,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 8,
+          "frameDurationMs": 139,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 9,
+          "frameDurationMs": 97,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 8,
+          "frameDurationMs": 106,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 6,
+          "frameDurationMs": 490,
+          "loop": true
+        }
+      }
+    },
+    "kung-fu-panda": {
+      "sheetPng": "pets/kungfu_panda/animation-v2.png",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 8,
+          "frameDurationMs": 165,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 8,
+          "frameDurationMs": 156,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 8,
+          "frameDurationMs": 96,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 10,
+          "frameDurationMs": 92,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 6,
+          "frameDurationMs": 510,
+          "loop": true
+        }
+      }
+    },
+    "ghost-orb": {
+      "sheetPng": "pets/ghost_orb/animation-v2.png",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 7,
+          "frameDurationMs": 190,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 8,
+          "frameDurationMs": 123,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 9,
+          "frameDurationMs": 77,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 10,
+          "frameDurationMs": 92,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 7,
+          "frameDurationMs": 430,
+          "loop": true
+        }
+      }
+    },
+    "inferno-dragon": {
+      "sheetPng": "pets/inferno_dragon/animation-v2.png",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 8,
+          "frameDurationMs": 136,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 9,
+          "frameDurationMs": 133,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 10,
+          "frameDurationMs": 76,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 10,
+          "frameDurationMs": 84,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 8,
+          "frameDurationMs": 400,
+          "loop": true
+        }
+      }
+    },
+    "thunder-spirit": {
+      "sheetPng": "pets/thunder_spirit/animation-v2.png",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 8,
+          "frameDurationMs": 110,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 8,
+          "frameDurationMs": 108,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 10,
+          "frameDurationMs": 51,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 9,
+          "frameDurationMs": 72,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 8,
+          "frameDurationMs": 385,
+          "loop": true
+        }
+      }
+    },
+    "aegis-turtle": {
+      "sheetPng": "pets/aegis_turtle/animation-v2.png",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 8,
+          "frameDurationMs": 210,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 8,
+          "frameDurationMs": 179,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 9,
+          "frameDurationMs": 116,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 10,
+          "frameDurationMs": 95,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 8,
+          "frameDurationMs": 540,
+          "loop": true
+        }
+      }
+    },
+    "moonshadow-fox": {
+      "sheetPng": "pets/moon_fox/animation-v2.png",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 8,
+          "frameDurationMs": 167,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 9,
+          "frameDurationMs": 111,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 10,
+          "frameDurationMs": 65,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 10,
+          "frameDurationMs": 92,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 8,
+          "frameDurationMs": 455,
+          "loop": true
+        }
+      }
+    },
+    "celestial-griffin": {
+      "sheetPng": "pets/holy_griffin/animation-v2.png",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 10,
+          "frameDurationMs": 153,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 10,
+          "frameDurationMs": 133,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 12,
+          "frameDurationMs": 70,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 12,
+          "frameDurationMs": 81,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 10,
+          "frameDurationMs": 415,
+          "loop": true
+        }
+      }
+    },
+    "azure-dragon": {
+      "sheetPng": "pets/azure_dragon/animation-v2.png",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 10,
+          "frameDurationMs": 145,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 10,
+          "frameDurationMs": 124,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 12,
+          "frameDurationMs": 67,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 12,
+          "frameDurationMs": 90,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 10,
+          "frameDurationMs": 445,
+          "loop": true
+        }
+      }
+    },
+    "netherflame-wolf": {
+      "sheetPng": "pets/nether_wolf/animation-v2.png",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 10,
+          "frameDurationMs": 132,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 10,
+          "frameDurationMs": 113,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 12,
+          "frameDurationMs": 55,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 12,
+          "frameDurationMs": 72,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 10,
+          "frameDurationMs": 432,
+          "loop": true
+        }
+      }
+    },
+    "forest-spirit-deer": {
+      "sheetPng": "pets/forest_deer/animation-v2.png",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 10,
+          "frameDurationMs": 172,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 10,
+          "frameDurationMs": 126,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 12,
+          "frameDurationMs": 71,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 12,
+          "frameDurationMs": 82,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 10,
+          "frameDurationMs": 495,
+          "loop": true
+        }
+      }
+    },
+    "orange-cat": {
+      "sheetPng": "pets/orange_cat/animation-v2.png",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 6,
+          "frameDurationMs": 210,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 8,
+          "frameDurationMs": 101,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 8,
+          "frameDurationMs": 67,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 8,
+          "frameDurationMs": 85,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 6,
+          "frameDurationMs": 410,
+          "loop": true
+        }
+      }
+    },
+    "shiba": {
+      "sheetPng": "pets/shiba/animation-v2.png",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 6,
+          "frameDurationMs": 165,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 8,
+          "frameDurationMs": 128,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 9,
+          "frameDurationMs": 66,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 9,
+          "frameDurationMs": 76,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 6,
+          "frameDurationMs": 455,
+          "loop": true
+        }
+      }
+    },
+    "little-chick": {
+      "sheetPng": "pets/chick/animation-v2.png",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 6,
+          "frameDurationMs": 190,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 8,
+          "frameDurationMs": 84,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 10,
+          "frameDurationMs": 54,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 8,
+          "frameDurationMs": 78,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 6,
+          "frameDurationMs": 460,
+          "loop": true
+        }
+      }
+    },
+    "bunny": {
+      "sheetPng": "pets/bunny/animation-v2.png",
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frameCount": 6,
+          "frameDurationMs": 180,
+          "loop": true
+        },
+        "walk": {
+          "row": 1,
+          "frameCount": 8,
+          "frameDurationMs": 104,
+          "loop": true
+        },
+        "run": {
+          "row": 2,
+          "frameCount": 8,
+          "frameDurationMs": 72,
+          "loop": true
+        },
+        "jump": {
+          "row": 3,
+          "frameCount": 10,
+          "frameDurationMs": 78,
+          "loop": false
+        },
+        "sleep": {
+          "row": 4,
+          "frameCount": 6,
+          "frameDurationMs": 445,
+          "loop": true
+        }
+      }
+    }
+  }
+}
