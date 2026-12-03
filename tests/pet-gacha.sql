@@ -15,7 +15,7 @@ begin
     (bystander, 'pet-test-' || bystander || '@example.invalid', '{"name":"Pet test"}');
   update public.profiles set status = 'approved' where auth_user_id in (player, bystander);
   insert into public.coin_wallets (user_id, balance)
-    select id, 300 from public.profiles where auth_user_id = player;
+    select id, 100 from public.profiles where auth_user_id = player;
 end;
 $$;
 
@@ -33,16 +33,17 @@ declare
 begin
   perform set_config('request.jwt.claim.sub', current_setting('test.goodminton_player'), true);
   pet_state := public.goodminton_get_pet_state();
-  if pet_state->'config' is distinct from '{"single":30,"ten":270,"rates":{"N":60,"R":27,"SR":10,"SSR":3}}'::jsonb
+  if pet_state->'config' is distinct from '{"single":10,"ten":90,"rates":{"N":60,"R":27,"SR":10,"SSR":3},"fragmentRewards":{"N":1,"R":2,"SR":4,"SSR":8},"redeemCosts":{"N":8,"R":16,"SR":32,"SSR":64}}'::jsonb
+    or pet_state->'fragments' is distinct from '0'::jsonb
     or pet_state->'inventory' is distinct from '[]'::jsonb then
     raise exception 'Gacha prices, odds, or starting inventory differ: %', pet_state;
   end if;
 
   single_draw := public.goodminton_draw_pets(single_id, 1);
-  if single_draw->'cost' is distinct from '30'::jsonb
-    or single_draw->'wallet'->'balance' is distinct from '270'::jsonb
+  if single_draw->'cost' is distinct from '10'::jsonb
+    or single_draw->'wallet'->'balance' is distinct from '90'::jsonb
     or jsonb_array_length(single_draw->'results') is distinct from 1 then
-    raise exception 'Single draw did not award one pet for 30 coins';
+    raise exception 'Single draw did not award one pet for 10 coins';
   end if;
 
   selected_pet := single_draw->'results'->0->>'pet_id';
@@ -54,10 +55,10 @@ begin
   end if;
 
   ten_draw := public.goodminton_draw_pets(ten_id, 10);
-  if ten_draw->'cost' is distinct from '270'::jsonb
+  if ten_draw->'cost' is distinct from '90'::jsonb
     or ten_draw->'wallet'->'balance' is distinct from '0'::jsonb
     or jsonb_array_length(ten_draw->'results') is distinct from 10 then
-    raise exception 'Ten draws did not award ten pets for 270 coins';
+    raise exception 'Ten draws did not award ten pets for 90 coins';
   end if;
 
   receipt := public.goodminton_draw_pets(single_id, 1);
@@ -74,9 +75,13 @@ begin
   end;
 
   pet_state := public.goodminton_get_pet_state();
-  if (select sum((entry->>'quantity')::int) from jsonb_array_elements(pet_state->'inventory') entry)
-    is distinct from 11 then
-    raise exception 'Collection quantity differs from the eleven paid draws';
+  if (select count(*) from jsonb_array_elements(pet_state->'inventory') entry where (entry->>'quantity')::int <> 1) <> 0
+    or jsonb_array_length(pet_state->'inventory') is distinct from (
+      select count(distinct e->>'pet_id')::int from jsonb_array_elements((single_draw->'results') || (ten_draw->'results')) e)
+    or (pet_state->>'fragments')::int is distinct from (
+      select sum((e->>'fragments_earned')::int) from jsonb_array_elements(ten_draw->'results') e)
+    or receipt->'fragments' is distinct from ten_draw->'fragments' then
+    raise exception 'Duplicate awards, collection or fragment replay differ from paid results';
   end if;
 
   perform set_config('request.jwt.claim.sub', current_setting('test.goodminton_bystander'), true);
@@ -93,5 +98,32 @@ end;
 $$;
 
 reset role;
-select 'single, ten, retry, insufficient balance, saved companion, and account isolation passed' as result;
+
+-- Deterministic redemption cases on the second synthetic player.
+insert into goodminton_private.pet_fragment_wallets(user_id, balance)
+  select id, 8 from public.profiles where auth_user_id = current_setting('test.goodminton_bystander')::uuid;
+
+set local role authenticated;
+do $$
+declare
+  receipt jsonb;
+begin
+  perform set_config('request.jwt.claim.sub', current_setting('test.goodminton_bystander'), true);
+  begin
+    perform public.goodminton_redeem_pet('azure-dragon');
+    raise exception 'Insufficient fragments allowed redemption';
+  exception when raise_exception then
+    if sqlerrm <> 'INSUFFICIENT_FRAGMENTS' then raise; end if;
+  end;
+  receipt := public.goodminton_redeem_pet('bunny');
+  if receipt->'fragments' is distinct from '0'::jsonb
+    or receipt->'pet'->>'pet_id' is distinct from 'bunny'
+    or public.goodminton_redeem_pet('bunny')->'fragments' is distinct from '0'::jsonb
+    or jsonb_array_length(public.goodminton_get_pet_state()->'inventory') is distinct from 1 then
+    raise exception 'Redemption failed or a retry charged again';
+  end if;
+end;
+$$;
+reset role;
+select 'single, ten, retry, insufficient balance, duplicate fragments, redemption, saved companion, and account isolation passed' as result;
 rollback;

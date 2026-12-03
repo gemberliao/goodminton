@@ -65,3 +65,23 @@ The service-role key and VAPID private key must only exist in Supabase. Never ad
 - Run `supabase_write_probe.sql` to verify anon denial, admin CRUD, member ownership and deadline locks in a transaction that is rolled back.
 - If Auth registration reports `Database error saving new user`, run `supabase_auth_signup_repair.sql`, then retry with a non-empty unique username.
 - See `SUPABASE_TROUBLESHOOTING.md` for the Dashboard, Network, and Logs checklist.
+
+### Pet gacha and fragments
+
+After the game results and cosmetics migrations, apply the current
+`supabase_game_pets_migration.sql` to the Goodminton database (it can be
+reapplied safely). The server charges 10 game coins for one draw and 90
+for ten; rarity odds are unchanged. The collection screen uses one shared
+fragment balance for all unowned pets.
+
+| Rarity | Duplicate reward | Redemption cost |
+| --- | ---: | ---: |
+| N | 1 | 8 |
+| R | 2 | 16 |
+| SR | 4 | 32 |
+| SSR | 8 | 64 |
+
+Existing extra copies are converted once. The first copy and equipped
+companion are preserved, and original conversion counts are retained in
+the private audit table. Pre-fragment draws also receive a one-time full\nrefund to the original player’s game-coin wallet, without removing pets.\nRun `tests/pet-gacha.sql` in a test database
+with the auth, results and cosmetics setup. The test rolls back.
