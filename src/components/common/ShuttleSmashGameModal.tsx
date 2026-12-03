@@ -22,6 +22,7 @@ import {
 import { BOSS_AWAKENED_COURTS, BOSS_EFFECT_COLORS, BossEffects } from './shuttleBossEffects';
 import { playBossAwakening, playBossImpact, playInfernoCharge } from './shuttleBossAudio';
 import { GAME_DIFFICULTIES, getGameRules } from './shuttleGameRules';
+import { getSweptRacketContact, type RacketSample, type RacketSweep } from './shuttleContact';
 import type { CourtStyle, RacketStyle, ShuttleGameDifficulty, ShuttleStyle, TrailStyle } from '../../types';
 import './shuttleBossAwakening.css';
 
@@ -49,17 +50,6 @@ interface ShotProfile {
   arcScale: number;
   contactHeight: number;
   targetDepth: readonly [number, number];
-}
-
-interface DragSample {
-  at: number;
-  courtX: number;
-  courtY: number;
-}
-
-interface TouchSweep {
-  from: DragSample;
-  to: DragSample;
 }
 
 interface RacketMotion {
@@ -168,7 +158,7 @@ const GAME_CONFIG = {
   input: {
     velocitySampleMs: 100,
     maximumVelocity: 3,
-    maximumTouchSweepMs: 50,
+    maximumSweepMs: 80,
   },
   smashPower: 0.96,
   powerTimingPower: {
@@ -400,7 +390,7 @@ interface ArenaState {
   receiver: 'player' | 'cpu';
   receiverReady: boolean;
   canBeHit: boolean;
-  dragSamples: DragSample[];
+  dragSamples: RacketSample[];
   classicTrail: { x: number; y: number }[];
   playerHitThisFlight: boolean;
   rallyStrokeCount: number;
@@ -675,8 +665,9 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
   const equippedTrailStyle = equippedLoadout?.trail_style || 'classic';
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef(0);
-  const activeTouchRef = useRef<{ pointerId: number; sample: DragSample | null } | null>(null);
-  const touchSweepsRef = useRef<TouchSweep[]>([]);
+  const activeTouchRef = useRef<number | null>(null);
+  const racketSampleRef = useRef<{ pointerId: number; sample: RacketSample } | null>(null);
+  const racketSweepsRef = useRef<RacketSweep[]>([]);
   const audioContextRef = useRef<AudioContext | null>(null);
   const onGameCompleteRef = useRef(onGameComplete);
   const racketStyleRef = useRef<RacketStyle>(equippedRacketStyle);
@@ -823,7 +814,8 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
     effects.reset();
     flightHistory.reset();
     activeTouchRef.current = null;
-    touchSweepsRef.current = [];
+    racketSampleRef.current = null;
+    racketSweepsRef.current = [];
     setResultSaveError('');
     setResultSaved(false);
     if (!audioContextRef.current && typeof AudioContext !== 'undefined') {
@@ -972,6 +964,7 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
       arena.receiverReady = false;
       arena.canBeHit = false;
       arena.dragSamples = [];
+      racketSampleRef.current = null;
       arena.classicTrail.length = 0;
       arena.playerHitThisFlight = false;
       arena.rallyStrokeCount = 0;
@@ -1058,7 +1051,8 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
         arena.shakeUntil = 0;
         arena.dragSamples.length = 0;
         activeTouchRef.current = null;
-        touchSweepsRef.current = [];
+        racketSampleRef.current = null;
+        racketSweepsRef.current = [];
         phaseRef.current = 'awakening';
         setWaitingForServe(false);
         setPhase('awakening');
@@ -1749,7 +1743,7 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
       };
     };
 
-    const getPlayerContact = (now: number, touchSweeps: TouchSweep[]) => {
+    const getPlayerContact = (now: number, delta: number, racketSweeps: RacketSweep[]) => {
       const arena = arenaRef.current;
       const rect = canvas.getBoundingClientRect();
       const width = Math.max(1, rect.width);
@@ -1759,7 +1753,8 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
       const toScreen = (logicalX: number, logicalY: number) => courtToScreen(logicalX, logicalY, courtLayout, portrait);
       const radiusX = portrait ? courtLayout.width * 0.105 + 8 : 18;
       const radiusY = portrait ? 18 : courtLayout.height * 0.105 + 8;
-      const flightEnd = arena.flightStartedAt + arena.flightDuration;
+      const validFrom = Math.max(arena.flightStartedAt, arena.pauseUntil);
+      const validUntil = Math.min(now, arena.flightStartedAt + arena.flightDuration - 0.001);
       const offsetAt = (at: number, courtX: number, courtY: number) => {
         const progress = clamp((at - arena.flightStartedAt) / arena.flightDuration, 0, 1);
         const shuttle = toScreen(
@@ -1771,31 +1766,16 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
         return { x: (shuttle.x - player.x) / radiusX, y: (shuttle.y - arcLift - player.y) / radiusY };
       };
 
-      for (const { from, to } of touchSweeps) {
-        const start = Math.max(from.at, to.at - GAME_CONFIG.input.maximumTouchSweepMs);
-        const validStart = Math.max(start, arena.flightStartedAt, arena.pauseUntil);
-        const validEnd = Math.min(to.at, flightEnd - 0.001);
-        if (validStart > validEnd) continue;
-
-        // Compare both moving positions over the same interval, in units of the hit ellipse.
-        const startFraction = to.at === start ? 0 : (validStart - start) / (to.at - start);
-        const endFraction = to.at === start ? 1 : (validEnd - start) / (to.at - start);
-        const a = offsetAt(validStart, lerp(from.courtX, to.courtX, startFraction), lerp(from.courtY, to.courtY, startFraction));
-        const b = offsetAt(validEnd, lerp(from.courtX, to.courtX, endFraction), lerp(from.courtY, to.courtY, endFraction));
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const lengthSquared = dx * dx + dy * dy;
-        const fraction = lengthSquared > 0 ? clamp(-(a.x * dx + a.y * dy) / lengthSquared, 0, 1) : 0;
-        const distance = Math.hypot(a.x + fraction * dx, a.y + fraction * dy);
-        const at = lerp(validStart, validEnd, fraction);
-        if (distance <= 1) return { at, quality: 1 - distance };
+      for (const sweep of racketSweeps) {
+        const contact = getSweptRacketContact(sweep, validFrom, validUntil, offsetAt);
+        if (contact) return contact;
       }
 
-      if (now >= flightEnd && arena.bossShot !== 'fireball') return null;
-      const at = now < flightEnd ? now : flightEnd - 0.001;
-      const offset = offsetAt(at, arena.playerX, arena.playerY);
-      const distance = Math.hypot(offset.x, offset.y);
-      return distance <= 1 ? { at, quality: 1 - distance } : null;
+      // The shuttle can pass a held racket between animation frames, including just before landing.
+      const lastInputAt = arena.dragSamples.at(-1)?.at ?? 0;
+      const fromAt = Math.max(lastInputAt, now - Math.min(delta, GAME_CONFIG.input.maximumSweepMs));
+      const position = { courtX: arena.playerX, courtY: arena.playerY };
+      return getSweptRacketContact({ from: { ...position, at: fromAt }, to: { ...position, at: now } }, validFrom, validUntil, offsetAt);
     };
 
     const sampleClassicTrail = (arena: ArenaState, sliding = false) => {
@@ -1808,8 +1788,8 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
     };
 
     const update = (now: number, delta: number) => {
-      const touchSweeps = touchSweepsRef.current;
-      if (touchSweeps.length > 0) touchSweepsRef.current = [];
+      const racketSweeps = racketSweepsRef.current;
+      if (racketSweeps.length > 0) racketSweepsRef.current = [];
       if (phaseRef.current !== 'playing') return;
       const arena = arenaRef.current;
       if (arena.fireballChargeStartedAt !== null) {
@@ -1893,7 +1873,7 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
       }
 
       const playerContact = arena.receiver === 'player' && arena.canBeHit && !arena.playerHitThisFlight
-        ? getPlayerContact(now, touchSweeps)
+        ? getPlayerContact(now, delta, racketSweeps)
         : null;
 
       if (flightProgress >= 1 && !playerContact) {
@@ -2553,7 +2533,9 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
       }
     };
 
-    const loop = (now: number) => {
+    const loop = () => {
+      // Pointer events can arrive after the RAF timestamp but before this callback starts.
+      const now = performance.now();
       if (phaseRef.current !== 'ready') {
         const arena = arenaRef.current;
         const delta = arena.lastTime ? now - arena.lastTime : 16.67;
@@ -2588,33 +2570,36 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
 
   const movePlayerToPointer = (event: React.PointerEvent<HTMLCanvasElement>) => {
     if (phaseRef.current !== 'playing') return;
-    const touch = event.pointerType === 'touch' ? activeTouchRef.current : null;
-    if (event.pointerType === 'touch' && touch?.pointerId !== event.pointerId) return;
+    if (event.pointerType === 'touch' && activeTouchRef.current !== event.pointerId) return;
 
     const rect = event.currentTarget.getBoundingClientRect();
     const portrait = GAME_CONFIG.court.forcePortrait || rect.height >= rect.width;
     const layout = getCourtLayout(rect.width, rect.height, portrait);
     const nativeEvent = event.nativeEvent;
-    const coalesced = touch ? nativeEvent.getCoalescedEvents?.() : undefined;
-    const points = coalesced?.length ? coalesced : [nativeEvent];
+    const coalesced = nativeEvent.getCoalescedEvents?.() ?? [];
+    const finalPoint = coalesced[coalesced.length - 1];
+    const points = finalPoint && finalPoint.clientX === nativeEvent.clientX && finalPoint.clientY === nativeEvent.clientY
+      ? coalesced : [...coalesced, nativeEvent];
     const now = performance.now();
     const arena = arenaRef.current;
 
     for (const point of points) {
       const pointerX = (point.clientX - rect.left - layout.left) / layout.width;
       const pointerY = (point.clientY - rect.top - layout.top) / layout.height;
-      const at = touch && point.timeStamp > 0 && point.timeStamp <= now
-        ? Math.max(point.timeStamp, touch.sample?.at ?? 0)
-        : now;
-      const sample = {
+      const previous = racketSampleRef.current?.pointerId === event.pointerId ? racketSampleRef.current.sample : null;
+      const eventAt = point.timeStamp > 0 && point.timeStamp <= now ? point.timeStamp : now;
+      const at = Math.max(eventAt, previous?.at ?? 0);
+      const sample: RacketSample = {
         at,
         courtX: clamp(portrait ? 1 - pointerY : pointerX, 0.055, GAME_CONFIG.playerCourtLimit),
         courtY: clamp(portrait ? pointerX : pointerY, 0.08, 0.92),
       };
-      if (touch) {
-        if (touch.sample) touchSweepsRef.current.push({ from: touch.sample, to: sample });
-        touch.sample = sample;
+      if (previous && (previous.courtX !== sample.courtX || previous.courtY !== sample.courtY)) {
+        // After an idle gap, confine the inferred swing to the time just before this sample.
+        const from = { ...previous, at: Math.max(previous.at, at - GAME_CONFIG.input.maximumSweepMs) };
+        racketSweepsRef.current.push({ from, to: sample });
       }
+      racketSampleRef.current = { pointerId: event.pointerId, sample };
       arena.playerX = sample.courtX;
       arena.playerY = sample.courtY;
       arena.dragSamples.push(sample);
@@ -2628,8 +2613,9 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
     const arena = arenaRef.current;
     const isTouch = event.pointerType === 'touch';
     if (isTouch) {
-      if (activeTouchRef.current) return;
-      activeTouchRef.current = { pointerId: event.pointerId, sample: null };
+      if (activeTouchRef.current !== null) return;
+      activeTouchRef.current = event.pointerId;
+      racketSampleRef.current = null;
       event.currentTarget.setPointerCapture(event.pointerId);
       arena.dragSamples = [];
     }
@@ -2649,9 +2635,10 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
   };
 
   const endCourtTouch = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    if (activeTouchRef.current?.pointerId !== event.pointerId) return;
+    if (activeTouchRef.current !== event.pointerId) return;
     if (event.type === 'pointerup') movePlayerToPointer(event);
     activeTouchRef.current = null;
+    racketSampleRef.current = null;
   };
 
   const returnToIntro = (openShop = false) => {
@@ -2662,7 +2649,8 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
     phaseRef.current = 'ready';
     bossMatchRef.current = null;
     arenaRef.current.fireballChargeStartedAt = null;
-    touchSweepsRef.current = [];
+    racketSweepsRef.current = [];
+    racketSampleRef.current = null;
     activeTouchRef.current = null;
     bossEffects.reset();
     setIsShopOpen(openShop);
@@ -2713,6 +2701,11 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
               ref={canvasRef}
               onPointerDown={handleCourtPointerDown}
               onPointerMove={movePlayerToPointer}
+              onPointerLeave={(event) => {
+                if (event.pointerType !== 'touch' && racketSampleRef.current?.pointerId === event.pointerId) {
+                  racketSampleRef.current = null;
+                }
+              }}
               onPointerUp={endCourtTouch}
               onPointerCancel={endCourtTouch}
               onLostPointerCapture={endCourtTouch}

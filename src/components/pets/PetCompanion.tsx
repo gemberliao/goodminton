@@ -4,7 +4,7 @@ import { choosePetAction, movePet, petActionDuration, petFacingScale, petMovemen
 import { getPetSprite } from './petAssets';
 import type { Pet, PetAction } from './petCatalog';
 
-const SPRITE_SIZE = 64;
+const SPRITE_SIZE = 72;
 const GRAB_THRESHOLD_PX = 6;
 const DROP_SPEED = 200;
 const STOP_AT_TAP_MS = 1600;
