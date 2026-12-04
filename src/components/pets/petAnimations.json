@@ -1,564 +1,564 @@
 {
-  "columns": 12,
+  "columns": 24,
   "rows": 5,
   "cellSize": 96,
   "pets": {
     "red-fox": {
-      "sheetPng": "pets/red_fox/animation-v2.png",
+      "sheetPng": "pets/red_fox/animation-v3.png",
       "animations": {
         "idle": {
           "row": 0,
-          "frameCount": 7,
-          "frameDurationMs": 180,
+          "frameCount": 14,
+          "frameDurationMs": 90.0,
           "loop": true
         },
         "walk": {
           "row": 1,
-          "frameCount": 8,
-          "frameDurationMs": 93,
+          "frameCount": 16,
+          "frameDurationMs": 46.5,
           "loop": true
         },
         "run": {
           "row": 2,
-          "frameCount": 10,
-          "frameDurationMs": 62,
+          "frameCount": 20,
+          "frameDurationMs": 31.0,
           "loop": true
         },
         "jump": {
           "row": 3,
-          "frameCount": 9,
-          "frameDurationMs": 81,
+          "frameCount": 18,
+          "frameDurationMs": 40.5,
           "loop": false
         },
         "sleep": {
           "row": 4,
-          "frameCount": 7,
-          "frameDurationMs": 465,
+          "frameCount": 14,
+          "frameDurationMs": 232.5,
           "loop": true
         }
       }
     },
     "frost-penguin": {
-      "sheetPng": "pets/ice_penguin/animation-v2.png",
+      "sheetPng": "pets/ice_penguin/animation-v3.png",
       "animations": {
         "idle": {
           "row": 0,
-          "frameCount": 6,
-          "frameDurationMs": 195,
+          "frameCount": 12,
+          "frameDurationMs": 97.5,
           "loop": true
         },
         "walk": {
           "row": 1,
-          "frameCount": 8,
-          "frameDurationMs": 139,
+          "frameCount": 16,
+          "frameDurationMs": 69.5,
           "loop": true
         },
         "run": {
           "row": 2,
-          "frameCount": 9,
-          "frameDurationMs": 97,
+          "frameCount": 18,
+          "frameDurationMs": 48.5,
           "loop": true
         },
         "jump": {
           "row": 3,
-          "frameCount": 8,
-          "frameDurationMs": 106,
+          "frameCount": 16,
+          "frameDurationMs": 53.0,
           "loop": false
         },
         "sleep": {
           "row": 4,
-          "frameCount": 6,
-          "frameDurationMs": 490,
+          "frameCount": 12,
+          "frameDurationMs": 245.0,
           "loop": true
         }
       }
     },
     "kung-fu-panda": {
-      "sheetPng": "pets/kungfu_panda/animation-v2.png",
+      "sheetPng": "pets/kungfu_panda/animation-v3.png",
       "animations": {
         "idle": {
           "row": 0,
-          "frameCount": 8,
-          "frameDurationMs": 165,
+          "frameCount": 16,
+          "frameDurationMs": 82.5,
           "loop": true
         },
         "walk": {
           "row": 1,
-          "frameCount": 8,
-          "frameDurationMs": 156,
+          "frameCount": 16,
+          "frameDurationMs": 78.0,
           "loop": true
         },
         "run": {
           "row": 2,
-          "frameCount": 8,
-          "frameDurationMs": 96,
+          "frameCount": 16,
+          "frameDurationMs": 48.0,
           "loop": true
         },
         "jump": {
           "row": 3,
-          "frameCount": 10,
-          "frameDurationMs": 92,
+          "frameCount": 20,
+          "frameDurationMs": 46.0,
           "loop": false
         },
         "sleep": {
           "row": 4,
-          "frameCount": 6,
-          "frameDurationMs": 510,
+          "frameCount": 12,
+          "frameDurationMs": 255.0,
           "loop": true
         }
       }
     },
     "ghost-orb": {
-      "sheetPng": "pets/ghost_orb/animation-v2.png",
+      "sheetPng": "pets/ghost_orb/animation-v3.png",
       "animations": {
         "idle": {
           "row": 0,
-          "frameCount": 7,
-          "frameDurationMs": 190,
+          "frameCount": 14,
+          "frameDurationMs": 95.0,
           "loop": true
         },
         "walk": {
           "row": 1,
-          "frameCount": 8,
-          "frameDurationMs": 123,
+          "frameCount": 16,
+          "frameDurationMs": 61.5,
           "loop": true
         },
         "run": {
           "row": 2,
-          "frameCount": 9,
-          "frameDurationMs": 77,
+          "frameCount": 18,
+          "frameDurationMs": 38.5,
           "loop": true
         },
         "jump": {
           "row": 3,
-          "frameCount": 10,
-          "frameDurationMs": 92,
+          "frameCount": 20,
+          "frameDurationMs": 46.0,
           "loop": false
         },
         "sleep": {
           "row": 4,
-          "frameCount": 7,
-          "frameDurationMs": 430,
+          "frameCount": 14,
+          "frameDurationMs": 215.0,
           "loop": true
         }
       }
     },
     "inferno-dragon": {
-      "sheetPng": "pets/inferno_dragon/animation-v2.png",
+      "sheetPng": "pets/inferno_dragon/animation-v3.png",
       "animations": {
         "idle": {
           "row": 0,
-          "frameCount": 8,
-          "frameDurationMs": 136,
+          "frameCount": 16,
+          "frameDurationMs": 68.0,
           "loop": true
         },
         "walk": {
           "row": 1,
-          "frameCount": 9,
-          "frameDurationMs": 133,
+          "frameCount": 18,
+          "frameDurationMs": 66.5,
           "loop": true
         },
         "run": {
           "row": 2,
-          "frameCount": 10,
-          "frameDurationMs": 76,
+          "frameCount": 20,
+          "frameDurationMs": 38.0,
           "loop": true
         },
         "jump": {
           "row": 3,
-          "frameCount": 10,
-          "frameDurationMs": 84,
+          "frameCount": 20,
+          "frameDurationMs": 42.0,
           "loop": false
         },
         "sleep": {
           "row": 4,
-          "frameCount": 8,
-          "frameDurationMs": 400,
+          "frameCount": 16,
+          "frameDurationMs": 200.0,
           "loop": true
         }
       }
     },
     "thunder-spirit": {
-      "sheetPng": "pets/thunder_spirit/animation-v2.png",
+      "sheetPng": "pets/thunder_spirit/animation-v3.png",
       "animations": {
         "idle": {
           "row": 0,
-          "frameCount": 8,
-          "frameDurationMs": 110,
+          "frameCount": 16,
+          "frameDurationMs": 55.0,
           "loop": true
         },
         "walk": {
           "row": 1,
-          "frameCount": 8,
-          "frameDurationMs": 108,
+          "frameCount": 16,
+          "frameDurationMs": 54.0,
           "loop": true
         },
         "run": {
           "row": 2,
-          "frameCount": 10,
-          "frameDurationMs": 51,
+          "frameCount": 20,
+          "frameDurationMs": 25.5,
           "loop": true
         },
         "jump": {
           "row": 3,
-          "frameCount": 9,
-          "frameDurationMs": 72,
+          "frameCount": 18,
+          "frameDurationMs": 36.0,
           "loop": false
         },
         "sleep": {
           "row": 4,
-          "frameCount": 8,
-          "frameDurationMs": 385,
+          "frameCount": 16,
+          "frameDurationMs": 192.5,
           "loop": true
         }
       }
     },
     "aegis-turtle": {
-      "sheetPng": "pets/aegis_turtle/animation-v2.png",
+      "sheetPng": "pets/aegis_turtle/animation-v3.png",
       "animations": {
         "idle": {
           "row": 0,
-          "frameCount": 8,
-          "frameDurationMs": 210,
+          "frameCount": 16,
+          "frameDurationMs": 105.0,
           "loop": true
         },
         "walk": {
           "row": 1,
-          "frameCount": 8,
-          "frameDurationMs": 179,
+          "frameCount": 16,
+          "frameDurationMs": 89.5,
           "loop": true
         },
         "run": {
           "row": 2,
-          "frameCount": 9,
-          "frameDurationMs": 116,
+          "frameCount": 18,
+          "frameDurationMs": 58.0,
           "loop": true
         },
         "jump": {
           "row": 3,
-          "frameCount": 10,
-          "frameDurationMs": 95,
+          "frameCount": 20,
+          "frameDurationMs": 47.5,
           "loop": false
         },
         "sleep": {
           "row": 4,
-          "frameCount": 8,
-          "frameDurationMs": 540,
+          "frameCount": 16,
+          "frameDurationMs": 270.0,
           "loop": true
         }
       }
     },
     "moonshadow-fox": {
-      "sheetPng": "pets/moon_fox/animation-v2.png",
+      "sheetPng": "pets/moon_fox/animation-v3.png",
       "animations": {
         "idle": {
           "row": 0,
-          "frameCount": 8,
-          "frameDurationMs": 167,
+          "frameCount": 16,
+          "frameDurationMs": 83.5,
           "loop": true
         },
         "walk": {
           "row": 1,
-          "frameCount": 9,
-          "frameDurationMs": 111,
+          "frameCount": 18,
+          "frameDurationMs": 55.5,
           "loop": true
         },
         "run": {
           "row": 2,
-          "frameCount": 10,
-          "frameDurationMs": 65,
+          "frameCount": 20,
+          "frameDurationMs": 32.5,
           "loop": true
         },
         "jump": {
           "row": 3,
-          "frameCount": 10,
-          "frameDurationMs": 92,
+          "frameCount": 20,
+          "frameDurationMs": 46.0,
           "loop": false
         },
         "sleep": {
           "row": 4,
-          "frameCount": 8,
-          "frameDurationMs": 455,
+          "frameCount": 16,
+          "frameDurationMs": 227.5,
           "loop": true
         }
       }
     },
     "celestial-griffin": {
-      "sheetPng": "pets/holy_griffin/animation-v2.png",
+      "sheetPng": "pets/holy_griffin/animation-v3.png",
       "animations": {
         "idle": {
           "row": 0,
-          "frameCount": 10,
-          "frameDurationMs": 153,
+          "frameCount": 20,
+          "frameDurationMs": 76.5,
           "loop": true
         },
         "walk": {
           "row": 1,
-          "frameCount": 10,
-          "frameDurationMs": 133,
+          "frameCount": 20,
+          "frameDurationMs": 66.5,
           "loop": true
         },
         "run": {
           "row": 2,
-          "frameCount": 12,
-          "frameDurationMs": 70,
+          "frameCount": 24,
+          "frameDurationMs": 35.0,
           "loop": true
         },
         "jump": {
           "row": 3,
-          "frameCount": 12,
-          "frameDurationMs": 81,
+          "frameCount": 24,
+          "frameDurationMs": 40.5,
           "loop": false
         },
         "sleep": {
           "row": 4,
-          "frameCount": 10,
-          "frameDurationMs": 415,
+          "frameCount": 20,
+          "frameDurationMs": 207.5,
           "loop": true
         }
       }
     },
     "azure-dragon": {
-      "sheetPng": "pets/azure_dragon/animation-v2.png",
+      "sheetPng": "pets/azure_dragon/animation-v3.png",
       "animations": {
         "idle": {
           "row": 0,
-          "frameCount": 10,
-          "frameDurationMs": 145,
+          "frameCount": 20,
+          "frameDurationMs": 72.5,
           "loop": true
         },
         "walk": {
           "row": 1,
-          "frameCount": 10,
-          "frameDurationMs": 124,
+          "frameCount": 20,
+          "frameDurationMs": 62.0,
           "loop": true
         },
         "run": {
           "row": 2,
-          "frameCount": 12,
-          "frameDurationMs": 67,
+          "frameCount": 24,
+          "frameDurationMs": 33.5,
           "loop": true
         },
         "jump": {
           "row": 3,
-          "frameCount": 12,
-          "frameDurationMs": 90,
+          "frameCount": 24,
+          "frameDurationMs": 45.0,
           "loop": false
         },
         "sleep": {
           "row": 4,
-          "frameCount": 10,
-          "frameDurationMs": 445,
+          "frameCount": 20,
+          "frameDurationMs": 222.5,
           "loop": true
         }
       }
     },
     "netherflame-wolf": {
-      "sheetPng": "pets/nether_wolf/animation-v2.png",
+      "sheetPng": "pets/nether_wolf/animation-v3.png",
       "animations": {
         "idle": {
           "row": 0,
-          "frameCount": 10,
-          "frameDurationMs": 132,
+          "frameCount": 20,
+          "frameDurationMs": 66.0,
           "loop": true
         },
         "walk": {
           "row": 1,
-          "frameCount": 10,
-          "frameDurationMs": 113,
+          "frameCount": 20,
+          "frameDurationMs": 56.5,
           "loop": true
         },
         "run": {
           "row": 2,
-          "frameCount": 12,
-          "frameDurationMs": 55,
+          "frameCount": 24,
+          "frameDurationMs": 27.5,
           "loop": true
         },
         "jump": {
           "row": 3,
-          "frameCount": 12,
-          "frameDurationMs": 72,
+          "frameCount": 24,
+          "frameDurationMs": 36.0,
           "loop": false
         },
         "sleep": {
           "row": 4,
-          "frameCount": 10,
-          "frameDurationMs": 432,
+          "frameCount": 20,
+          "frameDurationMs": 216.0,
           "loop": true
         }
       }
     },
     "forest-spirit-deer": {
-      "sheetPng": "pets/forest_deer/animation-v2.png",
+      "sheetPng": "pets/forest_deer/animation-v3.png",
       "animations": {
         "idle": {
           "row": 0,
-          "frameCount": 10,
-          "frameDurationMs": 172,
+          "frameCount": 20,
+          "frameDurationMs": 86.0,
           "loop": true
         },
         "walk": {
           "row": 1,
-          "frameCount": 10,
-          "frameDurationMs": 126,
+          "frameCount": 20,
+          "frameDurationMs": 63.0,
           "loop": true
         },
         "run": {
           "row": 2,
-          "frameCount": 12,
-          "frameDurationMs": 71,
+          "frameCount": 24,
+          "frameDurationMs": 35.5,
           "loop": true
         },
         "jump": {
           "row": 3,
-          "frameCount": 12,
-          "frameDurationMs": 82,
+          "frameCount": 24,
+          "frameDurationMs": 41.0,
           "loop": false
         },
         "sleep": {
           "row": 4,
-          "frameCount": 10,
-          "frameDurationMs": 495,
+          "frameCount": 20,
+          "frameDurationMs": 247.5,
           "loop": true
         }
       }
     },
     "orange-cat": {
-      "sheetPng": "pets/orange_cat/animation-v2.png",
+      "sheetPng": "pets/orange_cat/animation-v3.png",
       "animations": {
         "idle": {
           "row": 0,
-          "frameCount": 6,
-          "frameDurationMs": 210,
+          "frameCount": 12,
+          "frameDurationMs": 105.0,
           "loop": true
         },
         "walk": {
           "row": 1,
-          "frameCount": 8,
-          "frameDurationMs": 101,
+          "frameCount": 16,
+          "frameDurationMs": 50.5,
           "loop": true
         },
         "run": {
           "row": 2,
-          "frameCount": 8,
-          "frameDurationMs": 67,
+          "frameCount": 16,
+          "frameDurationMs": 33.5,
           "loop": true
         },
         "jump": {
           "row": 3,
-          "frameCount": 8,
-          "frameDurationMs": 85,
+          "frameCount": 16,
+          "frameDurationMs": 42.5,
           "loop": false
         },
         "sleep": {
           "row": 4,
-          "frameCount": 6,
-          "frameDurationMs": 410,
+          "frameCount": 12,
+          "frameDurationMs": 205.0,
           "loop": true
         }
       }
     },
     "shiba": {
-      "sheetPng": "pets/shiba/animation-v2.png",
+      "sheetPng": "pets/shiba/animation-v3.png",
       "animations": {
         "idle": {
           "row": 0,
-          "frameCount": 6,
-          "frameDurationMs": 165,
+          "frameCount": 12,
+          "frameDurationMs": 82.5,
           "loop": true
         },
         "walk": {
           "row": 1,
-          "frameCount": 8,
-          "frameDurationMs": 128,
+          "frameCount": 16,
+          "frameDurationMs": 64.0,
           "loop": true
         },
         "run": {
           "row": 2,
-          "frameCount": 9,
-          "frameDurationMs": 66,
+          "frameCount": 18,
+          "frameDurationMs": 33.0,
           "loop": true
         },
         "jump": {
           "row": 3,
-          "frameCount": 9,
-          "frameDurationMs": 76,
+          "frameCount": 18,
+          "frameDurationMs": 38.0,
           "loop": false
         },
         "sleep": {
           "row": 4,
-          "frameCount": 6,
-          "frameDurationMs": 455,
+          "frameCount": 12,
+          "frameDurationMs": 227.5,
           "loop": true
         }
       }
     },
     "little-chick": {
-      "sheetPng": "pets/chick/animation-v2.png",
+      "sheetPng": "pets/chick/animation-v3.png",
       "animations": {
         "idle": {
           "row": 0,
-          "frameCount": 6,
-          "frameDurationMs": 190,
+          "frameCount": 12,
+          "frameDurationMs": 95.0,
           "loop": true
         },
         "walk": {
           "row": 1,
-          "frameCount": 8,
-          "frameDurationMs": 84,
+          "frameCount": 16,
+          "frameDurationMs": 42.0,
           "loop": true
         },
         "run": {
           "row": 2,
-          "frameCount": 10,
-          "frameDurationMs": 54,
+          "frameCount": 20,
+          "frameDurationMs": 27.0,
           "loop": true
         },
         "jump": {
           "row": 3,
-          "frameCount": 8,
-          "frameDurationMs": 78,
+          "frameCount": 16,
+          "frameDurationMs": 39.0,
           "loop": false
         },
         "sleep": {
           "row": 4,
-          "frameCount": 6,
-          "frameDurationMs": 460,
+          "frameCount": 12,
+          "frameDurationMs": 230.0,
           "loop": true
         }
       }
     },
     "bunny": {
-      "sheetPng": "pets/bunny/animation-v2.png",
+      "sheetPng": "pets/bunny/animation-v3.png",
       "animations": {
         "idle": {
           "row": 0,
-          "frameCount": 6,
-          "frameDurationMs": 180,
+          "frameCount": 12,
+          "frameDurationMs": 90.0,
           "loop": true
         },
         "walk": {
           "row": 1,
-          "frameCount": 8,
-          "frameDurationMs": 104,
+          "frameCount": 16,
+          "frameDurationMs": 52.0,
           "loop": true
         },
         "run": {
           "row": 2,
-          "frameCount": 8,
-          "frameDurationMs": 72,
+          "frameCount": 16,
+          "frameDurationMs": 36.0,
           "loop": true
         },
         "jump": {
           "row": 3,
-          "frameCount": 10,
-          "frameDurationMs": 78,
+          "frameCount": 20,
+          "frameDurationMs": 39.0,
           "loop": false
         },
         "sleep": {
           "row": 4,
-          "frameCount": 6,
-          "frameDurationMs": 445,
+          "frameCount": 12,
+          "frameDurationMs": 222.5,
           "loop": true
         }
       }

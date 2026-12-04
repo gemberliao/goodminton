@@ -1,0 +1,68 @@
+"""Check the shipped Goodminton animation atlases (no third-party dependencies)."""
+import json
+from pathlib import Path
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'scripts'))
+from build_pet_animations import ACTIONS, CELL, CHOREOGRAPHY, SUBFRAMES, phase_for, sample
+from pet_animation_pixels import extract_cells, read_png
+
+ASSETS = ROOT / 'public/assets/pets'
+
+
+def height(rows, alpha):
+    occupied = [y for y, row in enumerate(rows) if max(row[3::4]) >= alpha]
+    return occupied[-1] - occupied[0] + 1
+
+
+class PetAnimationTest(unittest.TestCase):
+    def test_resampled_pose_tracks_stay_within_authored_ranges(self):
+        for pet, actions in CHOREOGRAPHY.items():
+            for name, clip in zip(ACTIONS, actions):
+                with self.subTest(pet=pet, action=name):
+                    count = clip.frames * SUBFRAMES
+                    for points in (clip.rise, clip.lean, clip.gesture, clip.advance):
+                        for i in range(count):
+                            val = sample(points, phase_for(clip, name, i), name != 'jump')
+                            self.assertGreaterEqual(val, min(points) - 1e-9)
+                            self.assertLessEqual(val, max(points) + 1e-9)
+                    if name == 'jump':
+                        self.assertEqual(phase_for(clip, name, count - 1), clip.frames - 1)
+
+    def test_atlases_include_all_actions_and_sleep_keeps_character_height(self):
+        source = json.loads((ASSETS / 'manifest.json').read_text(encoding='utf-8'))
+        atlas = json.loads((ROOT / 'src/components/pets/petAnimations.json').read_text(encoding='utf-8'))
+        self.assertEqual(set(atlas['pets']), set(CHOREOGRAPHY))
+        self.assertEqual(atlas['rows'], len(ACTIONS))
+        for pet, data in atlas['pets'].items():
+            base = extract_cells(
+                ASSETS/source['pets'][pet]['sheetPng'], source['columns'], source['rows'],
+                source['cellWidth'], 4,
+            )[0][0]
+            base_h = height(base, 230)
+            w, h, rows = read_png(ASSETS / data['sheetPng'])
+            self.assertEqual((w, h), (CELL * atlas['columns'], CELL * len(ACTIONS)))
+            self.assertEqual(set(data['animations']), set(ACTIONS))
+            for index, name in enumerate(ACTIONS):
+                with self.subTest(pet=pet, action=name):
+                    clip = CHOREOGRAPHY[pet][index]
+                    info = data['animations'][name]
+                    self.assertEqual(info['row'], index)
+                    self.assertEqual(info['frameCount'], clip.frames * SUBFRAMES)
+                    self.assertEqual(info['frameDurationMs'] * info['frameCount'], clip.ms * clip.frames)
+                    frames = []
+                    for i in range(info['frameCount']):
+                        frame = [r[4*CELL*i:4*CELL*(i+1)] for r in rows[CELL*index:CELL*(index+1)]]
+                        self.assertTrue(any(any(r[3::4]) for r in frame))
+                        self.assertFalse(any(frame[0][3::4]) or any(frame[-1][3::4]))
+                        self.assertFalse(any(r[3] or r[-1] for r in frame))
+                        if name == 'sleep':
+                            self.assertGreaterEqual(height(frame, 230), base_h * .84)
+                        frames.append(b''.join(frame))
+                    self.assertGreaterEqual(len(set(frames)), 4)
+
+
+if __name__ == '__main__':
+    unittest.main()
