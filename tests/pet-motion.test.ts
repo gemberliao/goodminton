@@ -19,8 +19,8 @@ test('the companion chooses all activities and falls asleep after inactivity', (
   assert.equal(choosePetAction(pet, PET_SLEEP_AFTER_MS, 'walk', 0), 'sleep');
   assert.equal(choosePetAction(pet, 0, 'sleep', 0.99), 'idle');
   assert.equal(choosePetAction(pet, 0, 'jump', 0.99), 'idle');
-  assert.equal(petActionDuration(pet, 'jump', 0.7), 680);
-  assert.equal(petActionDuration(PET_CATALOG[4], 'jump', 0.7), 729);
+  assert.equal(petActionDuration(pet, 'jump', 0.7), 805);
+  assert.equal(petActionDuration(PET_CATALOG[4], 'jump', 0.7), 833);
   assert.equal(petActionDuration(pet, 'sleep', 0.5), 20_000);
 });
 
@@ -37,20 +37,23 @@ test('the 16 original icons use individual authored sprite sheets, each with fiv
     assert.equal(manifest.pets[pet.id].rarity, pet.rarity);
     const idle = getPetSprite(pet.id, 'idle');
     assert.notEqual(idle.sheet, manifest.pets[pet.id].sheetPng);
-    assert.equal(idle.icon, manifest.pets[pet.id].icon);
-    const png = readFileSync(`public/assets/pets/${idle.sheet}`);
-    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [96 * idle.columns, 96 * idle.rows]);
-    assert.match(readFileSync(`public/assets/pets/${idle.icon}`, 'utf8'), /^<svg\b/);
-    assert.ok(['left', 'right', 'front'].includes(idle.nativeFacing));
-    const minimum = pet.rarity === 'SSR' ? [8, 8, 8, 8, 8]
-      : pet.rarity === 'SR' ? [6, 6, 6, 6, 6] : [4, 6, 6, 6, 4];
+    assert.match(idle.icon, /^room-v2\/.*-base-still-v3\.webp$/);
+    const webp = readFileSync(`public/assets/pets/${idle.sheet}`);
+    for (const asset of [webp, readFileSync(`public/assets/pets/${idle.icon}`)]) {
+      assert.equal(asset.toString('ascii',0,4), 'RIFF');
+      assert.equal(asset.toString('ascii',8,12), 'WEBP');
+    }
+    assert.ok(['left', 'right'].includes(idle.nativeFacing));
     const durations = PET_ACTIONS.map((action, index) => {
-      const { row, frames, frameMs, loop, columns } = getPetSprite(pet.id, action);
+      const { row, frames, frameMs, loop, duration, exposures, atlasFrames } = getPetSprite(pet.id, action);
       assert.equal(row, index);
-      assert.ok(frames >= minimum[index] && frames <= columns);
+      assert.equal(frames, 4);
+      assert.equal(exposures.length, atlasFrames);
+      assert.ok(exposures.every(ms => ms>0));
       assert.ok(frameMs > 0);
       assert.equal(loop, action !== 'jump');
-      return frames * frameMs;
+      assert.equal(frames * frameMs, duration);
+      return duration;
     });
     poses.add(durations.join('/'));
   }
@@ -62,8 +65,8 @@ test('left- and right-facing art mirrors only when moving against its native dir
     petFacingScale(getPetSprite(petId, 'walk').nativeFacing, direction);
   assert.deepEqual([scale('red-fox', -1), scale('red-fox', 1)], [1, -1]);
   assert.deepEqual([scale('inferno-dragon', -1), scale('inferno-dragon', 1)], [-1, 1]);
-  assert.deepEqual([scale('frost-penguin', -1), scale('frost-penguin', 1)], [1, 1]);
-  assert.deepEqual([scale('orange-cat', -1), scale('orange-cat', 1)], [1, 1]);
+  assert.deepEqual([scale('frost-penguin', -1), scale('frost-penguin', 1)], [1, -1]);
+  assert.deepEqual([scale('orange-cat', -1), scale('orange-cat', 1)], [1, -1]);
   assert.deepEqual([scale('shiba', -1), scale('shiba', 1)], [1, -1]);
 });
 

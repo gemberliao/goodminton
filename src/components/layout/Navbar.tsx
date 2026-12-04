@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { useNavigate, useLocation, NavLink } from 'react-router-dom';
 import { useAppStore } from '../../store/useAppStore';
+import { usePetBondStore } from '../../store/usePetBondStore';
+import type { PetId } from '../pets/petCatalog';
 import { usePetStore } from '../../store/usePetStore';
 import { isAnnouncementUnread, useAnnouncementStore } from '../../store/useAnnouncementStore';
 import { ShuttleSmashGameModal } from '../common/ShuttleSmashGameModal';
@@ -43,6 +45,8 @@ export const Navbar: React.FC<Props> = ({ onToggleSidebar, showSidebarToggle = t
   const announcement = useAnnouncementStore(state => state.announcement);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isGameOpen, setIsGameOpen] = useState(false);
+  const gameCompanion = useRef<{ owner: string; pet: PetId } | null>(null);
+  useEffect(() => { if (location.pathname === '/member/pets') setIsGameOpen(false); }, [location.pathname]);
 
   const isMemberRoute = location.pathname.startsWith('/member');
   const pendingMembersCount = profiles.filter((profile) => profile.status === 'pending').length;
@@ -103,26 +107,27 @@ export const Navbar: React.FC<Props> = ({ onToggleSidebar, showSidebarToggle = t
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-white border-b border-slate-200 text-slate-800 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between gap-3 h-16">
+      <header data-goodminton-header className="sticky top-0 z-40 bg-white border-b border-slate-200 text-slate-800 shadow-xs">
+        <div className="max-w-7xl mx-auto px-1 min-[360px]:px-2 min-[480px]:px-4 sm:px-6 lg:px-8">
+          <div className="flex min-h-16 flex-wrap items-center justify-between gap-x-1 gap-y-1 py-2 md:py-0 lg:gap-x-3">
             
             {/* Brand Logo & Mobile Toggle */}
-            <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
+            <div className="flex shrink-0 items-center gap-1 min-[440px]:gap-2 sm:gap-3">
               {showSidebarToggle && onToggleSidebar && (
                 <button
                   onClick={onToggleSidebar}
-                  className="p-1.5 sm:p-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 lg:hidden"
+                  aria-label="開啟網站選單"
+                  className="flex h-10 w-8 items-center justify-center rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 min-[360px]:w-9 sm:w-10 lg:hidden"
                 >
                   <Menu className="w-6 h-6" />
                 </button>
               )}
 
-              <div className="flex items-center space-x-2">
-                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-emerald-600 flex items-center justify-center text-white font-bold shadow-xs shrink-0">
+              <div className="flex items-center gap-1 min-[440px]:gap-2">
+                <div aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-emerald-600 font-bold text-white shadow-xs min-[360px]:size-7 min-[440px]:size-8 sm:size-9">
                   <span className="text-sm sm:text-base font-black">G</span>
                 </div>
-                <span className="text-sm sm:text-lg font-bold tracking-tight text-slate-900 hidden min-[380px]:inline whitespace-nowrap">
+                <span className="text-[0.6875rem] min-[360px]:text-xs min-[400px]:text-sm sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap">
                   GOODMINTON
                 </span>
               </div>
@@ -130,15 +135,16 @@ export const Navbar: React.FC<Props> = ({ onToggleSidebar, showSidebarToggle = t
 
             {/* Desktop Member Navigation Bar */}
             {isMemberRoute && (
-              <nav className="hidden md:flex items-center space-x-1 lg:space-x-2 mx-2 sm:mx-4">
+              <nav className="hidden md:flex items-center space-x-1 lg:space-x-2 mx-1 lg:mx-4">
                 {memberNavItems.map((item) => {
                   const Icon = item.icon;
                   return (
                     <NavLink
                       key={item.to}
                       to={item.to}
+                      title={item.label}
                       className={({ isActive }) =>
-                        `flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-sm sm:text-base font-bold transition-all whitespace-nowrap ${
+                        `flex items-center space-x-1.5 px-2 lg:px-3.5 py-2 rounded-xl text-sm sm:text-base font-bold transition-all whitespace-nowrap ${
                           isActive
                             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/90 shadow-2xs'
                             : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -156,7 +162,7 @@ export const Navbar: React.FC<Props> = ({ onToggleSidebar, showSidebarToggle = t
                               </span>
                             )}
                           </div>
-                          <span>{item.label}</span>
+                          <span className="sr-only min-[1080px]:not-sr-only">{item.label}</span>
                         </>
                       )}
                     </NavLink>
@@ -166,35 +172,41 @@ export const Navbar: React.FC<Props> = ({ onToggleSidebar, showSidebarToggle = t
             )}
 
             {/* Right Controls */}
-            <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
+            <div data-goodminton-controls className="ml-auto flex shrink-0 items-center gap-0.5 min-[400px]:gap-1 min-[480px]:gap-2 sm:gap-3 max-[359px]:[&>div:first-child>button]:w-9">
               <PushNotificationControl userId={currentUser.id} />
               <button
                 type="button"
                 onClick={() => setIsGameOpen(true)}
-                className="group relative flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 transition-all hover:border-emerald-300 hover:bg-emerald-100 active:scale-95"
+                className="group relative flex h-10 w-9 min-[360px]:w-10 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 transition-all hover:border-emerald-300 hover:bg-emerald-100 active:scale-95"
                 title="玩新版羽球反應挑戰"
                 aria-label="開啟新版羽球反應挑戰"
               >
                 <Gamepad2 aria-hidden="true" className="h-5 w-5 transition-transform group-hover:-rotate-6 group-hover:scale-110" />
-                <span aria-hidden="true" className="pointer-events-none absolute -right-1 -top-1 rounded-full bg-emerald-700 px-1 py-0.5 text-[8px] font-black leading-none text-white ring-2 ring-white">
-                  NEW
-                </span>
+                <span aria-hidden="true" data-shortcut-dot className="pointer-events-none absolute right-0.5 top-0.5 size-2 rounded-full bg-red-500 ring-2 ring-white" />
               </button>
+              <NavLink to="/member/pets" title="寵物房間" aria-label="寵物房間"
+                onClick={() => setIsUserMenuOpen(false)}
+                className={({isActive}) => 'relative flex h-10 w-9 min-[360px]:w-10 shrink-0 items-center justify-center rounded-xl border transition-colors focus-visible:outline-2 focus-visible:outline-emerald-600 ' +
+                  (isActive ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100')}>
+                <PawPrint className="h-5 w-5" aria-hidden="true" />
+                <span aria-hidden="true" data-shortcut-dot className="pointer-events-none absolute right-0.5 top-0.5 size-2 rounded-full bg-red-500 ring-2 ring-white" />
+              </NavLink>
               {/* User Dropdown */}
               <div className="relative">
                 <button
                   onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                  className="relative flex items-center space-x-2.5 p-2 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors"
+                  className="relative flex h-10 w-9 shrink-0 items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 transition-colors min-[360px]:w-10 min-[480px]:h-auto min-[480px]:w-auto min-[480px]:p-2"
+                  aria-label="帳號選單" aria-expanded={isUserMenuOpen}
                   title={adminPendingCount > 0 ? `有 ${adminPendingCount} 筆待處理通知` : undefined}
                 >
                   <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-sm flex items-center justify-center">
                     {currentUser.name.substring(0, 1)}
                   </div>
-                  <div className="text-left hidden md:block">
+                  <div className="text-left hidden min-[900px]:block">
                     <div className="text-sm font-bold text-slate-800 leading-tight">{currentUser.name}</div>
                     <div className="text-xs text-slate-500">{currentUser.level} ‧ {currentUser.role === 'admin' ? '管理者' : '隊員'}</div>
                   </div>
-                  <ChevronDown className="w-4 h-4 text-slate-400" />
+                  <ChevronDown className="hidden w-4 h-4 text-slate-400 min-[480px]:block" aria-hidden="true" />
                   {adminPendingCount > 0 && (
                     <span className="absolute -right-1.5 -top-1.5 flex min-w-5 h-5 items-center justify-center rounded-full border-2 border-white bg-rose-500 px-1 text-[10px] font-black leading-none text-white shadow-sm">
                       {adminPendingCount > 9 ? '9+' : adminPendingCount}
@@ -253,17 +265,6 @@ export const Navbar: React.FC<Props> = ({ onToggleSidebar, showSidebarToggle = t
                       )}
 
                       <button
-                        type="button"
-                        onClick={() => {
-                          setIsUserMenuOpen(false);
-                          usePetStore.getState().open('gacha');
-                        }}
-                        className="flex w-full items-center space-x-2 rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold text-slate-800 hover:bg-slate-50"
-                      >
-                        <PawPrint className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                        <span>寵物扭蛋</span>
-                      </button>
-                      <button
                         onClick={() => void handleLogout()}
                         className="w-full text-left px-3.5 py-2.5 rounded-xl text-sm text-slate-600 hover:bg-slate-50 flex items-center space-x-2 font-medium transition-colors"
                       >
@@ -283,9 +284,20 @@ export const Navbar: React.FC<Props> = ({ onToggleSidebar, showSidebarToggle = t
       {isGameOpen && (
         <ShuttleSmashGameModal
           onClose={() => setIsGameOpen(false)}
-          onGameComplete={({ winner, playerScore, cpuScore, difficulty, bossOpponent }) => (
-            recordGameResult(winner === 'player' ? 'win' : 'loss', playerScore, cpuScore, difficulty, bossOpponent)
-          )}
+          onGameStart={() => {
+            const { owner, preferences } = usePetStore.getState();
+            gameCompanion.current = owner && preferences.visible && preferences.equipped_pet_id
+              ? { owner, pet: preferences.equipped_pet_id } : null;
+          }}
+          onGameComplete={async ({ winner, playerScore, cpuScore, difficulty, bossOpponent }) => {
+            const companion = gameCompanion.current;
+            const result = await recordGameResult(winner === 'player' ? 'win' : 'loss', playerScore, cpuScore, difficulty, bossOpponent);
+            const bond = usePetBondStore.getState();
+            if (result.success && result.gameResultId && companion?.owner === bond.owner && companion) {
+              void bond.record('match', companion.pet, result.gameResultId);
+            }
+            return result;
+          }}
         />
       )}
     </>

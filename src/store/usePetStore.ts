@@ -4,7 +4,7 @@ import { generateUUID, useAppStore } from './useAppStore';
 import type { CoinWallet } from '../types';
 import type { PetId, PetRarity } from '../components/pets/petCatalog';
 
-export type PetPanel = 'gacha' | 'collection';
+export type PetPanel = 'gacha' | 'collection' | 'room';
 export type DrawCount = 1 | 10;
 type PetInventory = { pet_id: PetId; quantity: number; first_acquired_at: string };
 type PetPreferences = { equipped_pet_id: PetId | null; visible: boolean };

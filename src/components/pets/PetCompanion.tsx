@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { PetSprite } from './PetSprite';
-import { choosePetAction, movePet, petActionDuration, petFacingScale, petMovementSpeed } from './petMotion';
-import { getPetSprite } from './petAssets';
+import { choosePetAction, movePet, petActionDuration, companionFacingScale, directionToward, petMovementSpeed } from './petMotion';
+import { usePetBondStore, type BondActivity } from '../../store/usePetBondStore';
+import { getPetSprite, usePetArtVersion } from './petAssets';
 import type { Pet, PetAction } from './petCatalog';
 
 const SPRITE_SIZE = 72;
@@ -21,12 +22,13 @@ type PetGrab = PetPress & {
   dragging: boolean;
 };
 
-type PetRoute = { x: number; y: number } | { returnAt: number };
+type PetRoute = { x: number; y: number; fromTap?: boolean } | { returnAt: number };
 
 const movedPastTap = (press: PetPress, event: PointerEvent) =>
   Math.hypot(event.clientX - press.startX, event.clientY - press.startY) >= GRAB_THRESHOLD_PX;
 
 export function PetCompanion({ pet }: { pet: Pet }) {
+  const artVersion = usePetArtVersion(pet.id);
   const actor = useRef<HTMLButtonElement>(null);
   const [action, setAction] = useState<PetAction>('idle');
   const [docked, setDocked] = useState(false);
@@ -35,6 +37,7 @@ export function PetCompanion({ pet }: { pet: Pet }) {
     const element = actor.current;
     if (!element) return;
     const { nativeFacing } = getPetSprite(pet.id, 'idle');
+    const record = (kind: BondActivity) => { void usePetBondStore.getState().record(kind, pet.id); };
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0;
     let previousTime = 0;
@@ -42,7 +45,7 @@ export function PetCompanion({ pet }: { pet: Pet }) {
     let activeAction: PetAction = 'idle';
     let actionStarted = 0;
     let cycleMs = 1;
-    let direction = 1;
+    let direction = -1;
     let x = 0;
     let y = 0;
     let min = 8;
@@ -79,6 +82,7 @@ export function PetCompanion({ pet }: { pet: Pet }) {
     const jump = () => {
       if (blocked) return;
       rememberActivity();
+      record('pet');
       if (activeAction !== 'jump') updateAction(reduced.matches ? 'idle' : 'jump', lastActivity);
       route = y < floorY ? { returnAt: lastActivity + STOP_AT_TAP_MS } : null;
       dropping = false;
@@ -116,7 +120,7 @@ export function PetCompanion({ pet }: { pet: Pet }) {
         updateAction('idle', performance.now());
       }
       const nextX = limitX(event.clientX - grab.offsetX);
-      if (Math.abs(nextX - x) >= 1) direction = nextX < x ? -1 : 1;
+      direction = directionToward(direction, nextX - x, 1);
       x = nextX;
       y = limitY(event.clientY - grab.offsetY);
     };
@@ -136,7 +140,10 @@ export function PetCompanion({ pet }: { pet: Pet }) {
     const releasePointer = (event: PointerEvent) => {
       if (pagePress?.pointerId === event.pointerId) {
         if (!blocked && !grab && event.type === 'pointerup' && !movedPastTap(pagePress, event)) {
-          route = { x: limitX(event.clientX - SPRITE_SIZE / 2), y: limitY(event.clientY - SPRITE_SIZE / 2) };
+          const tapX = limitX(event.clientX - SPRITE_SIZE / 2);
+          const tapY = limitY(event.clientY - SPRITE_SIZE / 2);
+          direction = directionToward(direction, tapX - x);
+          route = { x: tapX, y: tapY, fromTap: Math.hypot(tapX - x, tapY - y) >= GRAB_THRESHOLD_PX };
           dropping = false;
         }
         pagePress = null;
@@ -144,7 +151,8 @@ export function PetCompanion({ pet }: { pet: Pet }) {
       if (grab?.pointerId !== event.pointerId) return;
       if (event.type === 'pointerup') {
         moveGrab(event);
-        if (!grab.dragging) jump();
+        if (!blocked && grab.dragging) record('grab');
+        else if (!grab.dragging) jump();
       }
       finishGrab();
     };
@@ -191,17 +199,18 @@ export function PetCompanion({ pet }: { pet: Pet }) {
       const targetX = limitX(route.x);
       const targetY = limitY(route.y);
       const dx = targetX - x;
+      direction = directionToward(direction, dx);
       const dy = targetY - y;
       const distance = Math.hypot(dx, dy);
       const step = (distance > 100 ? 300 : 185) * seconds;
       if (reduced.matches || distance <= step) {
+        if (route.fromTap && !blocked) record('walk');
         x = targetX;
         y = targetY;
         route = y < floorY ? { returnAt: now + STOP_AT_TAP_MS } : null;
         updateAction('idle', now);
         return;
       }
-      if (Math.abs(dx) >= 1) direction = dx < 0 ? -1 : 1;
       const moving = distance > 100 ? 'run' : 'walk';
       if (activeAction !== moving) updateAction(moving, now);
       x += dx / distance * step;
@@ -230,7 +239,7 @@ export function PetCompanion({ pet }: { pet: Pet }) {
       }
       const posX = dock ? dock.left + (dock.width - SPRITE_SIZE) / 2 : x;
       const posY = dock ? dock.top + (dock.height - SPRITE_SIZE) / 2 : y;
-      const transform = `translate3d(${Math.round(posX)}px,${Math.round(posY)}px,0) scaleX(${dock ? 1 : petFacingScale(nativeFacing, direction)})`;
+      const transform = `translate3d(${Math.round(posX)}px,${Math.round(posY)}px,0) scaleX(${dock ? 1 : companionFacingScale(nativeFacing, direction)})`;
       if (transform !== lastTransform) {
         element.style.transform = transform;
         lastTransform = transform;
@@ -276,7 +285,7 @@ export function PetCompanion({ pet }: { pet: Pet }) {
       window.removeEventListener('scroll', invalidate, true);
       document.removeEventListener('visibilitychange', visibility);
     };
-  }, [pet]);
+  }, [pet, artVersion]);
 
   return (
     <button

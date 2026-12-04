@@ -3,11 +3,13 @@ import { Check, Coins, LockKeyhole, PawPrint, X } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { usePetStore, type DrawCount, type PetPrize } from '../../store/usePetStore';
 import { findPet, PET_ACTIONS, PET_ACTION_LABELS, PET_CATALOG, PET_RARITIES, PET_TIERS, type PetAction, type PetRarity } from './petCatalog';
+import { useNavigate } from 'react-router-dom';
 import { PetSprite } from './PetSprite';
 
 const REVEAL_MS = 1600;
 
 export default function PetPanel() {
+  const navigate = useNavigate();
   const { panel, open, config, inventory, fragments, preferences, pending, busy, message, draw, redeem, refresh, savePreferences } = usePetStore();
   const balance = useAppStore((state) => state.coinWallets.find((wallet) => wallet.user_id === state.currentUser.id)?.balance ?? 0);
   const dialog = useRef<HTMLElement>(null);
@@ -68,9 +70,9 @@ export default function PetPanel() {
           <PawPrint className="size-5 shrink-0 text-emerald-300" aria-hidden="true" />
           <h2 id="pet-panel-title">寵物</h2>
           <span className="pet-panel__dock" data-pet-panel-dock aria-hidden="true" />
-          <span className="pet-balance" aria-label={`目前有 ${balance} 枚金幣`}>
+          {panel !== 'room' && <span className="pet-balance" aria-label={`目前有 ${balance} 枚金幣`}>
             <Coins className="size-4" aria-hidden="true" />{balance.toLocaleString()}
-          </span>
+          </span>}
           <button type="button" className="pet-close" aria-label="關閉寵物" disabled={busy} onClick={() => open(null)}>
             <X className="size-5" aria-hidden="true" />
           </button>
@@ -78,12 +80,13 @@ export default function PetPanel() {
         <nav className="pet-tabs" aria-label="寵物頁籤">
           <button type="button" aria-pressed={panel === 'gacha'} onClick={() => open('gacha')}>寵物扭蛋</button>
           <button type="button" aria-pressed={panel === 'collection'} onClick={() => open('collection')}>寵物圖鑑</button>
+          <button type="button" onClick={() => { open(null); navigate('/member/pets'); }}>寵物房間</button>
         </nav>
         <div className="pet-panel__scroll">
-          {message && <p className="pet-status" role="status">{message}
+          {panel !== 'room' && message && <p className="pet-status" role="status">{message}
             {!config && <button type="button" onClick={() => void refresh()}>重新載入</button>}
           </p>}
-          {config?.redeemCosts && (
+          {panel !== 'room' && config?.redeemCosts && (
             <p className="pet-status">
               通用碎片：<strong>{fragments.toLocaleString()}</strong>
               {panel === 'gacha' && (

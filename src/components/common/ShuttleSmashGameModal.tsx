@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Coins, Gamepad2, Pause, Play, RotateCcw, ShoppingBag, Trophy, X, Zap } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { usePetStore } from '../../store/usePetStore';
+import { findPet } from '../pets/petCatalog';
+import { PetRallyCompanion } from '../pets/PetRallyCompanion';
+import { petMoodForScore, PET_POINT_REACTION_MS, type PetRallyEvent } from '../pets/petRallyMood';
 import type { SyncResult } from '../../lib/supabaseErrors';
 import { GameCosmeticsShop } from './GameCosmeticsShop';
 import { BOSS_REWARD_ITEMS, COURT_VISUALS, RACKET_VISUALS, SHUTTLE_VISUALS, getBossRewardOpponent } from './gameCosmetics';
@@ -434,6 +437,7 @@ const isPreciseDefenseIncomingShot = (arena: ArenaState) =>
 
 interface ShuttleSmashGameModalProps {
   onClose: () => void;
+  onGameStart?: () => void;
   onGameComplete?: (result: {
     winner: 'player' | 'cpu';
     playerScore: number;
@@ -651,9 +655,18 @@ const GameIntroBackground = () => {
   );
 };
 
-export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ onClose, onGameComplete }) => {
+export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ onClose, onGameComplete, onGameStart }) => {
   const currentUserId = useAppStore((state) => state.currentUser.id);
-  const hasPet = usePetStore((state) => state.owner === currentUserId && state.preferences.visible && Boolean(state.preferences.equipped_pet_id));
+  const equippedPetId = usePetStore((state) => state.owner === currentUserId && state.preferences.visible ? state.preferences.equipped_pet_id : null);
+  const hasPet = Boolean(equippedPetId);
+  const rallyCompanion = findPet(equippedPetId);
+  const [rallyEvent, setRallyEvent] = useState<PetRallyEvent | null>(null);
+  const rallyEventId = useRef(0);
+  useEffect(() => {
+    if (!rallyEvent || rallyEvent.mood === 'win' || rallyEvent.mood === 'loss') return;
+    const timer = window.setTimeout(() => setRallyEvent(current => current?.id === rallyEvent.id ? null : current), PET_POINT_REACTION_MS);
+    return () => window.clearTimeout(timer);
+  }, [rallyEvent]);
   const shopPurchases = useAppStore((state) => state.shopPurchases);
   const equippedLoadout = useAppStore((state) => state.gameLoadouts.find((loadout) => loadout.user_id === state.currentUser.id));
   const [effects] = useState(() => new CosmeticEvents());
@@ -804,6 +817,8 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
   };
 
   const startGame = () => {
+    setRallyEvent(null);
+    onGameStart?.();
     matchDifficultyRef.current = difficulty;
     bossMatchRef.current = difficulty === 'boss' ? startBossMatch() : null;
     setBossOpponent(bossMatchRef.current?.opponent ?? null);
@@ -1011,6 +1026,7 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
       }
 
       const { pointsToWin } = getGameRules(matchDifficultyRef.current);
+      setRallyEvent({ id: ++rallyEventId.current, mood: petMoodForScore(side, arena.playerScore, arena.cpuScore, pointsToWin) });
       if (arena.playerScore >= pointsToWin || arena.cpuScore >= pointsToWin) {
         const nextWinner = arena.playerScore >= pointsToWin ? 'player' : 'cpu';
         if (nextWinner === 'player') effects.emit('win', now, 0.15, 0.5, true);
@@ -2647,6 +2663,7 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
       audioContextRef.current = null;
     }
     phaseRef.current = 'ready';
+    setRallyEvent(null);
     bossMatchRef.current = null;
     arenaRef.current.fireballChargeStartedAt = null;
     racketSweepsRef.current = [];
@@ -2661,11 +2678,11 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
     <div className="fixed inset-0 z-[90] bg-slate-950" role="dialog" aria-modal="true" aria-label="羽球電腦對戰">
       <div className="shuttle-game-modal relative h-full w-full overflow-hidden bg-slate-950 text-white">
         <div className={`flex h-full flex-col ${phase === 'ready' ? 'invisible' : ''}`}>
-          <div className="shrink-0 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-white/10 bg-slate-950 px-4 py-2">
+          <div className="relative z-10 shrink-0 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-white/10 bg-slate-950 px-4 py-2">
             <div className="flex items-center gap-2 text-sky-300">
               <span className="text-xs font-black">你</span>
               <span className="text-2xl font-black tabular-nums text-white">{playerScore}</span>
-              {hasPet && (phase === 'playing' || phase === 'awakening') && <span className="pet-game-dock" data-pet-game-dock aria-hidden="true" />}
+              {rallyCompanion && phase !== 'ready' && <PetRallyCompanion pet={rallyCompanion} event={rallyEvent} />}
             </div>
             <div className="text-center text-[10px] font-bold tracking-wider text-slate-400">
               {gameRules.label}・先到 {gameRules.pointsToWin} 分
@@ -2790,9 +2807,6 @@ export const ShuttleSmashGameModal: React.FC<ShuttleSmashGameModalProps> = ({ on
 
         {hasPet && phase === 'ready' && !isShopOpen && (
           <span className="pet-game-dock absolute left-3 top-3" data-pet-game-dock aria-hidden="true" />
-        )}
-        {hasPet && phase === 'finished' && (
-          <span className="pointer-events-none absolute inset-x-3 bottom-0 h-12" data-pet-game-floor aria-hidden="true" />
         )}
         {phase === 'ready' && (isShopOpen ? (
           <div className="absolute inset-0 z-30">
