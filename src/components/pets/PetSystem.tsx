@@ -38,7 +38,7 @@ export function PetSystem() {
       const before=usePetBond.getState();
       const isFirst=!before.today.match;
       const equipped=usePetStore.getState().preferences;
-      if(!equipped.visible||!equipped.equipped_pet_id)return;
+      if(!equipped.equipped_pet_id)return;
       const petId=equipped.equipped_pet_id;
       if(!(await bond.refresh())||usePetBond.getState().owner!==userId)return;
       const now=usePetBond.getState();

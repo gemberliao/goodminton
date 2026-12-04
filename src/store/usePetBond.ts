@@ -64,8 +64,9 @@ export const usePetBond = create<Store>((set,get)=>({
           ? receipt.earned ? `親密度 +${receipt.earned}` : '今天這項親密度已領取。'
           : command==='awaken'?'覺醒成功！可隨時切回原造型。':''});
       return receipt;
-    } catch {
-      if(v===revision&&owner===get().owner)set({message:'這次沒有確認成功，請再試一次。'});
+    } catch (error) {
+      if(v===revision&&owner===get().owner)set({message:(error as {message?:string}|null)?.message?.includes('PET_NOT_COMPANION')
+        ? '只有目前的陪伴寵物能增加親密度。' : '這次沒有確認成功，請再試一次。'});
       return null;
     } finally {
       if(v===revision&&owner===get().owner)set({busy:false});

@@ -28,8 +28,8 @@ function AwakenEntrance({pet}:{pet:Pet}) {
 }
 type Style = {action:PetAction; key:number};
 
-export function CatchShuttle({busy,completed,onFinish}:{
-  busy:boolean;completed:boolean;onFinish:(caught:boolean)=>void;
+export function CatchShuttle({busy,completed,earnsBond,onFinish}:{
+  busy:boolean;completed:boolean;earnsBond:boolean;onFinish:(caught:boolean)=>void;
 }) {
   const [playing,setPlaying]=useState(false);
   const [lowMotion,setLowMotion]=useState(false);
@@ -40,7 +40,7 @@ export function CatchShuttle({busy,completed,onFinish}:{
   const finish=(caught:boolean)=>{
     if(done.current)return;
     done.current=true;setPlaying(false);
-    setResult(caught?'接到了！':'差一點！陪牠玩也算。');
+    setResult(caught?'接到了！':earnsBond?'差一點！陪牠玩也算。':'差一點，下次再試。');
     onFinish(caught);
   };
   useEffect(()=>{
@@ -72,7 +72,7 @@ export function CatchShuttle({busy,completed,onFinish}:{
       }}>接球！</button>
       <small>{lowMotion?'按一下和寵物玩。':'光點進入綠色區域時按接球。'}</small>
     </> : <button type="button" className="pet-primary" disabled={busy} onClick={begin}>
-      {completed?'再玩一次接羽球':'玩接羽球 · +8'}
+      {!earnsBond?'玩接羽球（不加分）':completed?'再玩一次接羽球':'玩接羽球 · +8'}
     </button>}
     {result&&<small role="status">{result}</small>}
   </div>;
@@ -80,7 +80,7 @@ export function CatchShuttle({busy,completed,onFinish}:{
 
 export function PetBondPanel({roomMode}:{roomMode:boolean}) {
   const {ready,busy,refresh,change,message,today,pets,room,wins,decor}=usePetBond();
-  const {inventory,preferences}=usePetStore();
+  const {inventory,preferences,savePreferences,busy:petBusy,message:petMessage}=usePetStore();
   const [requested,setRequested]=useState<PetId|null>(null);
   const [displaySlot,setDisplaySlot]=useState<BondSlot>(1);
   const [style,setStyle]=useState<Style>({action:'idle',key:0});
@@ -88,6 +88,7 @@ export function PetBondPanel({roomMode}:{roomMode:boolean}) {
   const [intro,setIntro]=useState(0);
   const owned=PET_CATALOG.filter(p=>inventory.some(i=>i.pet_id===p.id));
   const selected=owned.find(p=>p.id===requested)??owned.find(p=>p.id===preferences.equipped_pet_id)??owned[0];
+  const isCompanion=Boolean(selected&&selected.id===preferences.equipped_pet_id);
   const progress=selected?pets[selected.id]??initialProgress:initialProgress;
 
   useEffect(()=>{void refresh();},[refresh]);
@@ -148,11 +149,17 @@ export function PetBondPanel({roomMode}:{roomMode:boolean}) {
     play(progress.points>=50 ? 'jump':'idle', progress.points>=50
       ? caught?`${selected.name} 跳起來和你擊掌！`:`${selected.name} 撿回羽球，再來一次！`
       : caught?'接到了！':'下次一定接得到。');
-    if(!today.catch)void change(selected.id,'catch');
+    if(isCompanion&&!today.catch)void change(selected.id,'catch');
   };
   return <div className="pet-bond-panel">
     {message&&<p className="pet-status" role="status">{message}</p>}
     {pick}
+    {!isCompanion&&<div className="pet-status">
+      <span>未設為陪伴。可以互動，但不會增加親密度。</span>
+      <button type="button" disabled={busy||petBusy}
+        onClick={()=>void savePreferences({...preferences,equipped_pet_id:selected.id})}>設為陪伴</button>
+      {petMessage&&<span role="status">{petMessage}</span>}
+    </div>}
     <section className="pet-bond-stage" data-rarity={selected.rarity} data-awakened={progress.showAwakened||undefined}>
       <button type="button" className="pet-bond-touch" aria-label={`摸摸${selected.name}`}
         onClick={()=>play(progress.points<20?'idle':selected.id===dog?'run':selected.id==='orange-cat'?'walk':'jump',
@@ -160,7 +167,7 @@ export function PetBondPanel({roomMode}:{roomMode:boolean}) {
         {intro>0&&<AwakenEntrance key={intro} pet={selected}/>}
         <PetSprite key={style.key} pet={selected} action={style.action} awakened={progress.showAwakened} scale={2} once={style.action!=='idle'}/>
       </button>
-      <div><strong>{selected.name}{progress.showAwakened?' · 覺醒':''}</strong>
+      <div><strong>{selected.name}{progress.showAwakened?' · 覺醒':''}{isCompanion?' · 陪伴中':''}</strong>
         <small><Heart size={13} aria-hidden="true"/> {petBondLevel(progress.points).name} · {progress.points} / 180</small>
         <progress max={180} value={progress.points} aria-label="親密度"/>
       </div>
@@ -173,11 +180,11 @@ export function PetBondPanel({roomMode}:{roomMode:boolean}) {
     </div>
     <div className="pet-bond-actions">
       <button type="button" className="pet-primary" onClick={()=>play(progress.points<20?'idle':'jump',progress.points<20?'牠正在熟悉你。':`${selected.name}${petReactions[selected.id]}。`)}>摸摸</button>
-      <button type="button" className="pet-primary" disabled={busy||Boolean(today.feed)}
-        onClick={async()=>{if(await change(selected.id,'feed'))play('jump',`${selected.name} 把點心吃光了！`);}}>{today.feed?'今日點心已餵':'餵免費點心 · +10'}</button>
+      <button type="button" className="pet-primary" disabled={busy||petBusy||!isCompanion||Boolean(today.feed)}
+        onClick={async()=>{if(await change(selected.id,'feed'))play('jump',`${selected.name} 把點心吃光了！`);}}>{!isCompanion?'設為陪伴後可餵食':today.feed?'今日點心已餵':'餵免費點心 · +10'}</button>
     </div>
-    <CatchShuttle key={selected.id} busy={busy} completed={Boolean(today.catch)} onFinish={onCatch}/>
-    <p>每天台北時間 00:00 重置，全帳號三項各領一次，最多 +30。換寵物、不登入都不會扣分。</p>
+    <CatchShuttle key={selected.id} busy={busy||petBusy} completed={Boolean(today.catch)} earnsBond={isCompanion} onFinish={onCatch}/>
+    <p>只有陪伴中的寵物能加分。每日台北時間 00:00 重置，全帳號最多 +30；換寵物不會重置次數。</p>
     <ol className="pet-bond-levels">{BOND_LEVELS.map((level)=><li key={level.name} data-reached={progress.points>=level.points||undefined}>{level.points} · {level.name}</li>)}</ol>
     <button type="button" className="pet-primary pet-bond-awaken" disabled={busy||progress.points<180}
       onClick={async()=>{

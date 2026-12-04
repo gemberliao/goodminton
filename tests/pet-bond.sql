@@ -14,8 +14,8 @@ begin
   select id into strict other_user from public.profiles where auth_user_id=other_auth;
   insert into goodminton_private.pet_inventory(user_id,pet_id,quantity)
     values(player,'orange-cat',1),(player,'shiba',1),(other_user,'bunny',1);
-  insert into goodminton_private.pet_preferences(user_id,equipped_pet_id)
-    values(player,'orange-cat');
+  insert into goodminton_private.pet_preferences(user_id,equipped_pet_id,visible)
+    values(player,'orange-cat',false);
   insert into public.game_results(user_id,result,player_score,cpu_score)
     values(player,'loss',0,3),(player,'loss',1,3);
 end $$;
@@ -29,7 +29,21 @@ begin
     raise exception 'A saved loss must credit exactly 12 points on the first match';
   end if;
   if (public.goodminton_change_pet_bond('orange-cat','feed')->>'earned')::int is distinct from 10 then raise exception 'Snack missing'; end if;
+  begin
+    perform public.goodminton_change_pet_bond('shiba','feed');
+    raise exception 'An owned pet not equipped as companion received a snack';
+  exception when insufficient_privilege then
+    if sqlerrm<>'PET_NOT_COMPANION' then raise; end if;
+  end;
+  begin
+    perform public.goodminton_change_pet_bond('shiba','catch');
+    raise exception 'An owned pet not equipped as companion earned catch points';
+  exception when insufficient_privilege then
+    if sqlerrm<>'PET_NOT_COMPANION' then raise; end if;
+  end;
+  perform public.goodminton_set_pet_preferences('shiba',true);
   if (public.goodminton_change_pet_bond('shiba','feed')->>'earned')::int is distinct from 0 then raise exception 'Switching pets gave a second snack'; end if;
+  perform public.goodminton_set_pet_preferences('orange-cat',true);
   receipt:=public.goodminton_change_pet_bond('orange-cat','catch');
   if (receipt->>'earned')::int is distinct from 8 or receipt#>>'{state,pets,orange-cat,points}' is distinct from '30' then raise exception 'Incorrect daily tally'; end if;
   begin

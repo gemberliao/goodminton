@@ -91,7 +91,8 @@ Apply the `goodminton_pet_bond.sql` file under `supabase/migrations/` **after**
 the existing game-results and pet-gacha migrations, before deploying the UI.
 This feature does not change wallet balances, gacha, rarity or match stats.
 Saved matches, the free snack and catch can each award once per Taipei
-calendar day across the account; points belong to the corresponding pet.
+calendar day across the account; points go only to the equipped companion.
+The visibility toggle only hides the art and does not unequip the pet.
 After 180 points the player may equip either appearance at will. The
 clubhouse has three display slots and free decorative options, independent
 of the equipped companion. The trophy unlocks after a recorded win.

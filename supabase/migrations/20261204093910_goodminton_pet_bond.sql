@@ -45,6 +45,11 @@ declare
   increment integer := case event_kind when 'match' then 12 when 'feed' then 10 when 'catch' then 8 end;
 begin
   if increment is null then raise exception 'INVALID_BOND_EVENT' using errcode='22023'; end if;
+  -- Hold the preference row until the award commits, so a concurrent switch
+  -- cannot give points to a pet that is no longer the active companion.
+  perform 1 from goodminton_private.pet_preferences
+    where user_id=target_player and equipped_pet_id=target_pet for share;
+  if not found then raise exception 'PET_NOT_COMPANION' using errcode='42501'; end if;
   insert into goodminton_private.pet_bond_events(user_id,pet_id,day,kind)
     values(target_player,target_pet,(statement_timestamp() at time zone 'Asia/Taipei')::date,event_kind)
     on conflict (user_id,day,kind) do nothing;
@@ -65,7 +70,7 @@ begin
   -- Only a saved win/loss can award this event; there is no browser RPC for it.
   if new.result not in ('win','loss') then return new; end if;
   select equipped_pet_id into companion from goodminton_private.pet_preferences
-    where user_id=new.user_id and visible is true;
+    where user_id=new.user_id for share;
   if companion is not null then
     perform goodminton_private.award_pet_bond(new.user_id,companion,'match');
   end if;
