@@ -7,7 +7,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from build_pet_animations import ACTIONS, CELL, CHOREOGRAPHY, SUBFRAMES, phase_for, sample
-from pet_animation_pixels import extract_cells, read_png
+from pet_animation_pixels import Surface, extract_cells, read_png
+from pet_animation_effects import PET_EFFECTS, fade
 
 ASSETS = ROOT / 'public/assets/pets'
 
@@ -30,6 +31,23 @@ class PetAnimationTest(unittest.TestCase):
                             self.assertLessEqual(val, max(points) + 1e-9)
                     if name == 'jump':
                         self.assertEqual(phase_for(clip, name, count - 1), clip.frames - 1)
+
+    def test_effects_have_eased_endpoints_and_a_distinct_signature(self):
+        self.assertEqual(set(PET_EFFECTS), set(CHOREOGRAPHY))
+        self.assertAlmostEqual(fade(0), 0)
+        self.assertAlmostEqual(fade(1), 0)
+        self.assertAlmostEqual(fade(.5), 1)
+        signatures = set()
+        for name, effect in PET_EFFECTS.items():
+            frames = []
+            for i in (2, 8, 14, 19):
+                layer = Surface(CELL, CELL)
+                for foreground in (False, True):
+                    effect(layer, foreground, 'jump', i, 24, CELL / 2, 61)
+                frames.append(b''.join(layer.rows))
+            self.assertGreater(len(set(frames)), 1, name)
+            signatures.add(tuple(frames))
+        self.assertEqual(len(signatures), len(PET_EFFECTS))
 
     def test_atlases_include_all_actions_and_sleep_keeps_character_height(self):
         source = json.loads((ASSETS / 'manifest.json').read_text(encoding='utf-8'))

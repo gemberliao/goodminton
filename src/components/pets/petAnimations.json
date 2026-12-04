@@ -4,7 +4,7 @@
   "cellSize": 96,
   "pets": {
     "red-fox": {
-      "sheetPng": "pets/red_fox/animation-v3.png",
+      "sheetPng": "pets/red_fox/animation-v4.png",
       "animations": {
         "idle": {
           "row": 0,
@@ -39,7 +39,7 @@
       }
     },
     "frost-penguin": {
-      "sheetPng": "pets/ice_penguin/animation-v3.png",
+      "sheetPng": "pets/ice_penguin/animation-v4.png",
       "animations": {
         "idle": {
           "row": 0,
@@ -74,7 +74,7 @@
       }
     },
     "kung-fu-panda": {
-      "sheetPng": "pets/kungfu_panda/animation-v3.png",
+      "sheetPng": "pets/kungfu_panda/animation-v4.png",
       "animations": {
         "idle": {
           "row": 0,
@@ -109,7 +109,7 @@
       }
     },
     "ghost-orb": {
-      "sheetPng": "pets/ghost_orb/animation-v3.png",
+      "sheetPng": "pets/ghost_orb/animation-v4.png",
       "animations": {
         "idle": {
           "row": 0,
@@ -144,7 +144,7 @@
       }
     },
     "inferno-dragon": {
-      "sheetPng": "pets/inferno_dragon/animation-v3.png",
+      "sheetPng": "pets/inferno_dragon/animation-v4.png",
       "animations": {
         "idle": {
           "row": 0,
@@ -179,7 +179,7 @@
       }
     },
     "thunder-spirit": {
-      "sheetPng": "pets/thunder_spirit/animation-v3.png",
+      "sheetPng": "pets/thunder_spirit/animation-v4.png",
       "animations": {
         "idle": {
           "row": 0,
@@ -214,7 +214,7 @@
       }
     },
     "aegis-turtle": {
-      "sheetPng": "pets/aegis_turtle/animation-v3.png",
+      "sheetPng": "pets/aegis_turtle/animation-v4.png",
       "animations": {
         "idle": {
           "row": 0,
@@ -249,7 +249,7 @@
       }
     },
     "moonshadow-fox": {
-      "sheetPng": "pets/moon_fox/animation-v3.png",
+      "sheetPng": "pets/moon_fox/animation-v4.png",
       "animations": {
         "idle": {
           "row": 0,
@@ -284,7 +284,7 @@
       }
     },
     "celestial-griffin": {
-      "sheetPng": "pets/holy_griffin/animation-v3.png",
+      "sheetPng": "pets/holy_griffin/animation-v4.png",
       "animations": {
         "idle": {
           "row": 0,
@@ -319,7 +319,7 @@
       }
     },
     "azure-dragon": {
-      "sheetPng": "pets/azure_dragon/animation-v3.png",
+      "sheetPng": "pets/azure_dragon/animation-v4.png",
       "animations": {
         "idle": {
           "row": 0,
@@ -354,7 +354,7 @@
       }
     },
     "netherflame-wolf": {
-      "sheetPng": "pets/nether_wolf/animation-v3.png",
+      "sheetPng": "pets/nether_wolf/animation-v4.png",
       "animations": {
         "idle": {
           "row": 0,
@@ -389,7 +389,7 @@
       }
     },
     "forest-spirit-deer": {
-      "sheetPng": "pets/forest_deer/animation-v3.png",
+      "sheetPng": "pets/forest_deer/animation-v4.png",
       "animations": {
         "idle": {
           "row": 0,
@@ -424,7 +424,7 @@
       }
     },
     "orange-cat": {
-      "sheetPng": "pets/orange_cat/animation-v3.png",
+      "sheetPng": "pets/orange_cat/animation-v4.png",
       "animations": {
         "idle": {
           "row": 0,
@@ -459,7 +459,7 @@
       }
     },
     "shiba": {
-      "sheetPng": "pets/shiba/animation-v3.png",
+      "sheetPng": "pets/shiba/animation-v4.png",
       "animations": {
         "idle": {
           "row": 0,
@@ -494,7 +494,7 @@
       }
     },
     "little-chick": {
-      "sheetPng": "pets/chick/animation-v3.png",
+      "sheetPng": "pets/chick/animation-v4.png",
       "animations": {
         "idle": {
           "row": 0,
@@ -529,7 +529,7 @@
       }
     },
     "bunny": {
-      "sheetPng": "pets/bunny/animation-v3.png",
+      "sheetPng": "pets/bunny/animation-v4.png",
       "animations": {
         "idle": {
           "row": 0,

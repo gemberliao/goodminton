@@ -1,7 +1,7 @@
 """Bake Goodminton's authored motion into transparent pixel atlases.
 
 Run with python -B scripts/build_pet_animations.py. Original PNGs and SVG
-portraits stay in place. This only writes animation-v3.png and playback data.
+portraits stay in place. This only writes animation-v4.png and playback data.
 """
 import argparse
 import json
@@ -207,7 +207,14 @@ def motion_art(pet_id, source, action, index, clip, facing, feature, feet, rest)
     # Sprite and effect anchor share the authored root, without moving the CSS box.
     effect_y = pivot_y - 13
     if effect:
-        effect(frame, False, action, index, frame_count, pivot_x, effect_y)
+        if action == 'sleep':
+            rest_fx = Surface(CELL, CELL)
+            effect(rest_fx, False, action, index, frame_count, pivot_x, effect_y)
+            for row in rest_fx.rows:
+                row[3::4] = bytes(round(a * .37) for a in row[3::4])
+            frame.paste(0, 0, rest_fx.rows)
+        else:
+            effect(frame, False, action, index, frame_count, pivot_x, effect_y)
     co, si = cos(theta), sin(theta)
     leg_amount = gesture if action in ('walk', 'run', 'jump') else 0
     if action == 'run' and pet_id == 'frost-penguin':
@@ -249,8 +256,14 @@ def motion_art(pet_id, source, action, index, clip, facing, feature, feet, rest)
                     if alpha and 0 < x-distance*forward < CELL-1:
                         frame.dot(x-distance*forward, y+distance//6, (*tint[:3], alpha))
     frame.paste(0, 0, silhouette.rows)
-    if effect:
-        effect(frame, True, action, index, frame_count, pivot_x, effect_y)
+    if effect and action != 'sleep':
+        accent_fx = Surface(CELL, CELL)
+        effect(accent_fx, True, action, index, frame_count, pivot_x, effect_y)
+        # Foreground sparkles sit around the silhouette, never on opaque face/body pixels.
+        for y, row in enumerate(accent_fx.rows):
+            solid = silhouette.rows[y]
+            row[3::4] = bytes(a*(255-mask)//255 for a, mask in zip(row[3::4], solid[3::4]))
+        frame.paste(0, 0, accent_fx.rows)
     if action == 'sleep':
         # Small fading sleep cue, kept clear of the character and clipped edges.
         t = index / frame_count
@@ -294,7 +307,7 @@ def build_pet(pet_id, photo, source_manifest):
             frame = motion_art(pet_id, image, action, frame_index, clip, photo['nativeFacing'], feature, feet, rest)
             sheet.paste(CELL * frame_index, CELL * row, frame)
         out_animations[action] = {'row': row, 'frameCount': frame_count, 'frameDurationMs': clip.ms / SUBFRAMES, 'loop': action != 'jump'}
-    relative_path = str(Path(photo['sheetPng']).with_name('animation-v3.png').as_posix())
+    relative_path = str(Path(photo['sheetPng']).with_name('animation-v4.png').as_posix())
     sheet.save(ASSETS / relative_path)
     return {'sheetPng': relative_path, 'animations': out_animations}
 
