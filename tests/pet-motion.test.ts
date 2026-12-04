@@ -40,6 +40,9 @@ test('the 16 original icons use individual authored sprite sheets, each with fiv
     assert.equal(idle.icon, manifest.pets[pet.id].icon);
     const png = readFileSync(`public/assets/pets/${idle.sheet}`);
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [96 * idle.columns, 96 * idle.rows]);
+    const awakened = readFileSync(`public/assets/pets/${idle.sheet.replace(/animation-v\d+\.png$/, 'animation-awakened.png')}`);
+    assert.deepEqual([awakened.readUInt32BE(16), awakened.readUInt32BE(20)], [96 * idle.columns, 96 * idle.rows]);
+    assert.notDeepEqual(awakened, png, 'awakened form must include different pixel art');
     assert.match(readFileSync(`public/assets/pets/${idle.icon}`, 'utf8'), /^<svg\b/);
     assert.ok(['left', 'right', 'front'].includes(idle.nativeFacing));
     const minimum = pet.rarity === 'SSR' ? [8, 8, 8, 8, 8]

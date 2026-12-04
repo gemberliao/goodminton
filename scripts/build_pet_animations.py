@@ -8,6 +8,7 @@ import json
 from math import cos, floor, radians, sin, tau
 from pathlib import Path
 
+from pet_awakened_art import paint_form
 from pet_animation_choreography import ACTIONS, ARTICULATIONS, CHOREOGRAPHY
 from pet_animation_effects import GROUND, MATERIAL_FX_PETS, PET_EFFECTS
 from pet_animation_pixels import Surface, extract_cells, rgba
@@ -164,7 +165,7 @@ def sleep_details(layer, pet_id, index):
         layer.line((16, 49), (23, 52), rgba('#506185'), 2)
 
 
-def motion_art(pet_id, source, action, index, clip, facing, feature, feet, rest):
+def motion_art(pet_id, source, action, index, clip, facing, feature, feet, rest, awakened=False):
     logical = Surface(64, 64)
     logical.paste(0, 0, source)
     frame_count = clip.frames * SUBFRAMES
@@ -175,6 +176,8 @@ def motion_art(pet_id, source, action, index, clip, facing, feature, feet, rest)
         sleep_details(logical, pet_id, 0)
 
     loop = action != 'jump'
+    if awakened:
+        paint_form(logical, pet_id, action)
     rise, lean, gesture, advance = (sample(track, phase, loop) for track in (
         clip.rise, clip.lean, clip.gesture, clip.advance))
     forward = -1 if facing == 'left' else 1
@@ -287,7 +290,7 @@ def motion_art(pet_id, source, action, index, clip, facing, feature, feet, rest)
     return frame.rows
 
 
-def build_pet(pet_id, photo, source_manifest):
+def build_pet(pet_id, photo, source_manifest, awakened=False):
     source_clips = extract_cells(ASSETS / photo['sheetPng'], source_manifest['columns'], source_manifest['rows'],
                                  source_manifest['cellWidth'], 4)
     sheet = Surface(CELL * COLUMNS, CELL * len(ACTIONS))
@@ -304,10 +307,10 @@ def build_pet(pet_id, photo, source_manifest):
                 image = source_clips[row][frame_index * 6 // frame_count]
             else:
                 image = source_clips[0][0]
-            frame = motion_art(pet_id, image, action, frame_index, clip, photo['nativeFacing'], feature, feet, rest)
+            frame = motion_art(pet_id, image, action, frame_index, clip, photo['nativeFacing'], feature, feet, rest, awakened)
             sheet.paste(CELL * frame_index, CELL * row, frame)
         out_animations[action] = {'row': row, 'frameCount': frame_count, 'frameDurationMs': clip.ms / SUBFRAMES, 'loop': action != 'jump'}
-    relative_path = str(Path(photo['sheetPng']).with_name('animation-v5.png' if pet_id in MATERIAL_FX_PETS else 'animation-v4.png').as_posix())
+    relative_path = str(Path(photo['sheetPng']).with_name('animation-awakened.png' if awakened else 'animation-v5.png' if pet_id in MATERIAL_FX_PETS else 'animation-v4.png').as_posix())
     sheet.save(ASSETS / relative_path)
     return {'sheetPng': relative_path, 'animations': out_animations}
 
@@ -315,10 +318,16 @@ def build_pet(pet_id, photo, source_manifest):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--pet', choices=tuple(CHOREOGRAPHY), help='Rebuild only one pet during art review')
+    parser.add_argument('--awakened', action='store_true', help='Bake only awakened art; normal atlas metadata stays unchanged')
     args = parser.parse_args()
     pack = json.loads((ASSETS / 'manifest.json').read_text(encoding='utf-8'))
     assert pack['pets'].keys() == CHOREOGRAPHY.keys()
     pets = {key: photo for key, photo in pack['pets'].items() if not args.pet or args.pet == key}
+    if args.awakened:
+        for key, photo in pets.items():
+            build_pet(key, photo, pack, awakened=True)
+            print(key, 'awakened', flush=True)
+        return
     data = json.loads(METADATA.read_text(encoding='utf-8')) if args.pet and METADATA.exists() else {
         'columns': COLUMNS, 'rows': len(ACTIONS), 'cellSize': CELL, 'pets': {},
     }
