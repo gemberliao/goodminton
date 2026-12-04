@@ -1,34 +1,34 @@
 """Bake Goodminton's authored motion into transparent pixel atlases.
 
 Run with python -B scripts/build_pet_animations.py. Original PNGs and SVG
-portraits stay in place. This only writes animation-v2.png and playback data.
+portraits stay in place. This writes versioned animation atlases and playback data.
 """
 import argparse
 import json
-from math import cos, radians, sin, tau
+from math import cos, floor, radians, sin, tau
 from pathlib import Path
 
 from pet_animation_choreography import ACTIONS, ARTICULATIONS, CHOREOGRAPHY
-from pet_animation_effects import GROUND, PET_EFFECTS
+from pet_animation_effects import GROUND, MATERIAL_FX_PETS, PET_EFFECTS
 from pet_animation_pixels import Surface, extract_cells, rgba
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'public/assets/pets'
 METADATA = ROOT / 'src/components/pets/petAnimations.json'
 CELL = 96
-COLUMNS = 12
-PAD_X = 16
-PAD_Y = GROUND - 52
+SUBFRAMES = 2
+COLUMNS = 12 * SUBFRAMES
 
-# Horizontal and vertical compression around the feet for resting poses.
-REST_SHAPES = {
-    'orange-cat': (.9, .75), 'shiba': (1.08, .69), 'little-chick': (.88, .72),
-    'bunny': (1.06, .73), 'red-fox': (.90, .74), 'frost-penguin': (.92, .92),
-    'kung-fu-panda': (1.04, .86), 'ghost-orb': (.77, .78),
-    'inferno-dragon': (1.03, .74), 'thunder-spirit': (.87, .86),
-    'aegis-turtle': (.96, .86), 'moonshadow-fox': (.94, .73),
-    'celestial-griffin': (1.01, .77), 'azure-dragon': (.80, .82),
-    'netherflame-wolf': (1.09, .69), 'forest-spirit-deer': (1.02, .76),
+# Rest changes posture rather than resizing the whole character. Breathing is
+# a local displacement around the torso; ears, eyes and planted feet keep shape.
+REST_TORSOS = {
+    'orange-cat': (34, 41), 'shiba': (38, 42), 'little-chick': (31, 41),
+    'bunny': (33, 45), 'red-fox': (36, 44), 'frost-penguin': (31, 41),
+    'kung-fu-panda': (31, 42), 'ghost-orb': (32, 39),
+    'inferno-dragon': (30, 42), 'thunder-spirit': (32, 39),
+    'aegis-turtle': (36, 39), 'moonshadow-fox': (35, 42),
+    'celestial-griffin': (35, 40), 'azure-dragon': (34, 41),
+    'netherflame-wolf': (33, 44), 'forest-spirit-deer': (35, 42),
 }
 
 REST_BENDS = {
@@ -77,8 +77,32 @@ BLINK_FRAME = {
 }
 
 
-def sample(points, frame):
-    return points[frame] if len(points) > 1 else points[0]
+def sample(points, phase, loop):
+    # Cubic in-betweens stop at direction changes and never overshoot poses.
+    if len(points) == 1:
+        return points[0]
+    i = floor(phase)
+    t = phase - i
+
+    def at(k):
+        return points[k % len(points) if loop else min(max(k, 0), len(points) - 1)]
+
+    prev, a, b, following = (at(k) for k in (i-1, i, i+1, i+2))
+    delta = b - a
+
+    def tangent(x, y):
+        return 2*x*y/(x+y) if x*y > 0 else 0
+
+    return (a + (3*t*t - 2*t*t*t)*delta
+            + t*(1-t)**2*tangent(a-prev, delta)
+            - t*t*(1-t)*tangent(delta, following-b))
+
+
+def phase_for(clip, action, frame):
+    if action == 'jump':
+        # One-shot animations arrive on the last pose, never wrap to takeoff.
+        return frame * (clip.frames - 1) / (clip.frames * SUBFRAMES - 1)
+    return frame / SUBFRAMES
 
 
 def rig_field(parts):
@@ -143,37 +167,54 @@ def sleep_details(layer, pet_id, index):
 def motion_art(pet_id, source, action, index, clip, facing, feature, feet, rest):
     logical = Surface(64, 64)
     logical.paste(0, 0, source)
-    paint_face(logical, source, pet_id, action, index)
+    frame_count = clip.frames * SUBFRAMES
+    phase = phase_for(clip, action, index)
+    keyframe = min(clip.frames - 1, floor(phase + .5))
+    paint_face(logical, source, pet_id, action, keyframe)
     if action == 'sleep':
-        sleep_details(logical, pet_id, index)
+        sleep_details(logical, pet_id, 0)
 
-    rise = clip.rise[index]
-    gesture = sample(clip.gesture, index)
+    loop = action != 'jump'
+    rise, lean, gesture, advance = (sample(track, phase, loop) for track in (
+        clip.rise, clip.lean, clip.gesture, clip.advance))
     forward = -1 if facing == 'left' else 1
-    theta = radians(sample(clip.lean, index) * forward)
-    pivot_x = PAD_X + 32 + sample(clip.advance, index) * forward
+    breath = 0
+    if action == 'sleep':
+        # A gentle nod plus a slow breath, not a full-body bob or squash.
+        rise *= .35
+        lean *= .72
+        gesture *= .46
+        breath = 1.45 * (.5 - .5*cos(tau * index / frame_count))
+    theta = radians(lean * forward)
+    pivot_x = CELL / 2 + advance * forward
     pivot_y = GROUND - rise
     scale_x = scale_y = 1
-    if action == 'sleep':
-        scale_x, scale_y = REST_SHAPES[pet_id]
-        scale_y += sin(tau * index / clip.frames) * .036
-    elif action == 'jump':
-        # Anticipation, extension, and landing use different proportions.
-        scale_y = .86 if rise < -1 else 1 + min(max(rise, 0), 18) * .008
-        scale_x = 1.06 if rise < -1 else .98
+    if action == 'jump':
+        # Anticipation and landing blend gradually instead of crossing a threshold.
+        load = min(max(-rise, 0), 5) / 5
+        scale_y += min(max(rise, 0), 18) * .004 - .075 * load
+        scale_x += .045 * load
     elif action == 'run' and pet_id == 'frost-penguin':
-        scale_y = max(.59, .86 + rise * .04)
-        scale_x = 1.08
+        # Belly slide uses a low anchor and lean, not a crushed sprite.
+        scale_y = .97 + min(rise, 0) * .012
+        scale_x = 1.025
     elif action == 'run' and pet_id in ('orange-cat', 'red-fox', 'netherflame-wolf'):
-        scale_x = 1 + max(0, gesture) * .009
-        scale_y = .90 + max(rise, 0) * .018
+        scale_x = 1 + max(0, gesture) * .006
+        scale_y = .965 + rise * .009
 
     frame = Surface(CELL, CELL)
     effect = PET_EFFECTS.get(pet_id)
     # Sprite and effect anchor share the authored root, without moving the CSS box.
     effect_y = pivot_y - 13
     if effect:
-        effect(frame, False, action, index, clip.frames, pivot_x, effect_y)
+        if action == 'sleep':
+            rest_fx = Surface(CELL, CELL)
+            effect(rest_fx, False, action, index, frame_count, pivot_x, effect_y)
+            for row in rest_fx.rows:
+                row[3::4] = bytes(round(a * .37) for a in row[3::4])
+            frame.paste(0, 0, rest_fx.rows)
+        else:
+            effect(frame, False, action, index, frame_count, pivot_x, effect_y)
     co, si = cos(theta), sin(theta)
     leg_amount = gesture if action in ('walk', 'run', 'jump') else 0
     if action == 'run' and pet_id == 'frost-penguin':
@@ -191,12 +232,17 @@ def motion_art(pet_id, source, action, index, clip, facing, feature, feet, rest)
             iy = max(0, min(63, round(sy)))
             fx, fy = feature[iy][ix]
             lx, ly = feet[iy][ix]
-            px = round(sx - gesture * fx - leg_amount * lx)
-            py = round(sy - gesture * fy - leg_amount * ly)
+            sx -= gesture * fx + leg_amount * lx
+            sy -= gesture * fy + leg_amount * ly
             if action == 'sleep':
                 rx, ry = rest[iy][ix]
-                px -= round(rx)
-                py -= round(ry)
+                sx -= .54 * rx
+                sy -= .56 * ry
+                tx, ty = REST_TORSOS[pet_id]
+                radius = ((ix - tx) / 16)**2 + ((iy - ty) / 12)**2
+                if radius < 1:
+                    sy += breath * (1 - radius)**1.4
+            px, py = round(sx), round(sy)
             if 0 <= px < 64 and 0 <= py < 64:
                 color = logical.rows[py][4*px:4*px+4]
                 if color[3]:
@@ -210,8 +256,34 @@ def motion_art(pet_id, source, action, index, clip, facing, feature, feet, rest)
                     if alpha and 0 < x-distance*forward < CELL-1:
                         frame.dot(x-distance*forward, y+distance//6, (*tint[:3], alpha))
     frame.paste(0, 0, silhouette.rows)
-    if effect:
-        effect(frame, True, action, index, clip.frames, pivot_x, effect_y)
+    if effect and action != 'sleep':
+        accent_fx = Surface(CELL, CELL)
+        effect(accent_fx, True, action, index, frame_count, pivot_x, effect_y)
+        # Foreground sparkles sit around the silhouette, never on opaque face/body pixels.
+        for y, row in enumerate(accent_fx.rows):
+            solid = silhouette.rows[y]
+            row[3::4] = bytes(a*(255-mask)//255 for a, mask in zip(row[3::4], solid[3::4]))
+        frame.paste(0, 0, accent_fx.rows)
+    if action == 'sleep':
+        # Small fading sleep cue, kept clear of the character and clipped edges.
+        t = index / frame_count
+        zx = pivot_x + 27 + 4*t
+        zy = pivot_y - 41 - 10*t
+        color = (*rgba('#c0d0e8')[:3], round(140*sin(tau*t/2)**2))
+        frame.line((zx-2, zy-2), (zx+2, zy-2), color)
+        frame.line((zx+2, zy-2), (zx-2, zy+2), color)
+        frame.line((zx-2, zy+2), (zx+2, zy+2), color)
+    # Tail particles and glows fade at the atlas gutter rather than getting
+    # cut off in a rectangle. Fully opaque body pixels never reach that gutter.
+    gutter = 4
+    for y, row in enumerate(frame.rows):
+        for x in range(CELL):
+            edge = min(x, y, CELL-1-x, CELL-1-y)
+            if edge < gutter:
+                a = x*4+3
+                row[a] = row[a] * edge // gutter
+                if not row[a]:
+                    row[a-3:a] = b'\0\0\0'
     return frame.rows
 
 
@@ -225,16 +297,17 @@ def build_pet(pet_id, photo, source_manifest):
     out_animations = {}
     for row, action in enumerate(ACTIONS):
         clip = CHOREOGRAPHY[pet_id][row]
-        assert clip.frames <= COLUMNS
-        for frame_index in range(clip.frames):
+        frame_count = clip.frames * SUBFRAMES
+        assert frame_count <= COLUMNS
+        for frame_index in range(frame_count):
             if action in ('walk', 'run') and pet_id not in ('ghost-orb', 'thunder-spirit', 'azure-dragon', 'frost-penguin'):
-                image = source_clips[row][frame_index * 6 // clip.frames]
+                image = source_clips[row][frame_index * 6 // frame_count]
             else:
                 image = source_clips[0][0]
             frame = motion_art(pet_id, image, action, frame_index, clip, photo['nativeFacing'], feature, feet, rest)
             sheet.paste(CELL * frame_index, CELL * row, frame)
-        out_animations[action] = {'row': row, 'frameCount': clip.frames, 'frameDurationMs': clip.ms, 'loop': action != 'jump'}
-    relative_path = str(Path(photo['sheetPng']).with_name('animation-v2.png').as_posix())
+        out_animations[action] = {'row': row, 'frameCount': frame_count, 'frameDurationMs': clip.ms / SUBFRAMES, 'loop': action != 'jump'}
+    relative_path = str(Path(photo['sheetPng']).with_name('animation-v5.png' if pet_id in MATERIAL_FX_PETS else 'animation-v4.png').as_posix())
     sheet.save(ASSETS / relative_path)
     return {'sheetPng': relative_path, 'animations': out_animations}
 

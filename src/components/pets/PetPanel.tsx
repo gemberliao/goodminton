@@ -21,6 +21,8 @@ export default function PetPanel() {
   const owned = new Map(inventory.map((pet) => [pet.pet_id, pet.quantity]));
   const selectedPet = findPet(selected);
   const redeemCost = selectedPet ? config?.redeemCosts?.[selectedPet.rarity] : undefined;
+  const revealRarity = [...PET_RARITIES].reverse().find((rarity) =>
+    prizes?.some((prize) => findPet(prize.pet_id)?.rarity === rarity)) ?? 'N';
   const earnedFragments = prizes?.reduce((sum, prize) => sum + (prize.fragments_earned ?? 0), 0) ?? 0;
 
   useEffect(() => {
@@ -94,10 +96,14 @@ export default function PetPanel() {
           {panel === 'gacha' ? (
             <>
               <div className="pet-gacha">
-                <div className={`pet-machine${prizes && !revealed ? ' pet-machine--drawing' : ''}`} aria-hidden="true">
+                <div className={`pet-machine${prizes && !revealed ? ' pet-machine--drawing' : ''}`}
+                  data-rarity={prizes && !revealed ? revealRarity : undefined} aria-hidden="true">
                   <span className="pet-machine__glass"><i /><i /><i /><i /><i /><i /></span>
                   <span className="pet-machine__base"><i /><b /></span>
-                  {prizes && !revealed && <span className="pet-capsule" />}
+                  {prizes && !revealed && <>
+                    <span className="pet-capsule" />
+                    <span className="pet-capsule-fx"><i /><i /><i /><i /><i /><i /></span>
+                  </>}
                 </div>
                 <div className="pet-gacha__actions">
                   {pending ? (
@@ -130,9 +136,12 @@ export default function PetPanel() {
                         {prizes.map((prize, index) => {
                           const pet = findPet(prize.pet_id);
                           if (!pet) return null;
-                          return <div key={index} className="pet-prize" data-rarity={pet.rarity} style={{ animationDelay: `${index * 55}ms` }}>
+                          return <div key={index} className="pet-prize" data-rarity={pet.rarity} data-pet={pet.id} style={{ animationDelay: `${index * 45}ms` }}>
                             {prize.is_new && <span className="pet-new">NEW</span>}
-                            <PetSprite pet={pet} action="jump" once />
+                            <div className="pet-prize__stage">
+                              <span className="pet-prize__glints" aria-hidden="true"><i /><i /><i /><i /></span>
+                              <PetSprite pet={pet} action="jump" once />
+                            </div>
                             <strong>{pet.name}</strong>
                             <small>{PET_TIERS[pet.rarity].label} {pet.rarity}</small>
                             {Boolean(prize.fragments_earned) && <small>重複 · +{prize.fragments_earned} 碎片</small>}
