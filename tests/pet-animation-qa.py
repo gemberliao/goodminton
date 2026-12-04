@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from build_pet_animations import ACTIONS, CELL, CHOREOGRAPHY, SUBFRAMES, phase_for, sample
 from pet_animation_pixels import Surface, extract_cells, read_png
-from pet_animation_effects import PET_EFFECTS, fade
+from pet_animation_effects import MATERIAL_FX_PETS, PET_EFFECTS, fade
 
 ASSETS = ROOT / 'public/assets/pets'
 
@@ -48,6 +48,24 @@ class PetAnimationTest(unittest.TestCase):
             self.assertGreater(len(set(frames)), 1, name)
             signatures.add(tuple(frames))
         self.assertEqual(len(signatures), len(PET_EFFECTS))
+
+    def test_ssr_material_effects_include_multiple_filled_color_surfaces(self):
+        self.assertEqual(len(MATERIAL_FX_PETS), 4)
+        for name in MATERIAL_FX_PETS:
+            with self.subTest(pet=name):
+                canvases = []
+                for i in range(24):
+                    layer = Surface(CELL, CELL)
+                    PET_EFFECTS[name](layer, False, 'run', i, 24, CELL / 2, 59)
+                    canvases.append(layer)
+                colors = set()
+                largest = 0
+                for layer in canvases:
+                    pixels = [tuple(row[x:x+4]) for row in layer.rows for x in range(0,len(row),4) if row[x+3] >= 130]
+                    largest = max(largest, len(pixels))
+                    colors.update(pixel[:3] for pixel in pixels)
+                self.assertGreaterEqual(largest, 30)
+                self.assertGreaterEqual(len(colors), 4)
 
     def test_atlases_include_all_actions_and_sleep_keeps_character_height(self):
         source = json.loads((ASSETS / 'manifest.json').read_text(encoding='utf-8'))

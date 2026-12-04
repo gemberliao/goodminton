@@ -284,7 +284,7 @@
       }
     },
     "celestial-griffin": {
-      "sheetPng": "pets/holy_griffin/animation-v4.png",
+      "sheetPng": "pets/holy_griffin/animation-v5.png",
       "animations": {
         "idle": {
           "row": 0,
@@ -319,7 +319,7 @@
       }
     },
     "azure-dragon": {
-      "sheetPng": "pets/azure_dragon/animation-v4.png",
+      "sheetPng": "pets/azure_dragon/animation-v5.png",
       "animations": {
         "idle": {
           "row": 0,
@@ -354,7 +354,7 @@
       }
     },
     "netherflame-wolf": {
-      "sheetPng": "pets/nether_wolf/animation-v4.png",
+      "sheetPng": "pets/nether_wolf/animation-v5.png",
       "animations": {
         "idle": {
           "row": 0,
@@ -389,7 +389,7 @@
       }
     },
     "forest-spirit-deer": {
-      "sheetPng": "pets/forest_deer/animation-v4.png",
+      "sheetPng": "pets/forest_deer/animation-v5.png",
       "animations": {
         "idle": {
           "row": 0,

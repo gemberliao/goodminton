@@ -212,6 +212,38 @@ body:has([aria-modal="true"]) .pet-companion:not([data-docked]) {
 .pet-prize__glints i:nth-child(4) { --x: 70%; --y: 17%; width: 3px; height: 3px; }
 .pet-prize[data-rarity="N"] .pet-prize__glints i,
 .pet-prize[data-rarity="R"] .pet-prize__glints i:nth-child(n+3) { display: none; }
+.pet-prize[data-rarity="SSR"] .pet-prize__glints::before {
+  /* Material shapes and a soft backplate, no outline ring over the sprite. */
+  border: 0; outline: 0; opacity: .72; transform: translate(-50%,-48%);
+  background: radial-gradient(ellipse,var(--material-wash,#e2b66342),transparent 71%);
+}
+.pet-prize[data-rarity="SSR"] .pet-prize__glints i {
+  width: var(--chip-size,8px); height: calc(var(--chip-size,8px) * .88);
+  opacity: .87; transform: rotate(var(--chip-angle,34deg));
+  background: var(--material-pattern,#ffdc7d); clip-path: var(--material-shape);
+}
+.pet-prize[data-rarity="SSR"] .pet-prize__glints i:nth-child(2n) { --chip-size: 6px; --chip-angle: -29deg; }
+.pet-prize[data-rarity="SSR"] .pet-prize__glints i:nth-child(3) { --chip-size: 5px; --chip-angle: 7deg; }
+.pet-prize[data-pet="celestial-griffin"] {
+  --material-wash: #efbd6a55;
+  --material-pattern: linear-gradient(116deg,#b47637 24%,#f3c35f 25% 47%,#ffefac 48% 64%,#e7a23f 65%);
+  --material-shape: polygon(0 76%,31% 30%,80% 12%,100% 15%,82% 62%,49% 81%);
+}
+.pet-prize[data-pet="azure-dragon"] {
+  --material-wash: #54c9f750;
+  --material-pattern: linear-gradient(90deg,#365b94 15%,#67b4d9 16% 44%,#dbf8ff 45% 61%,#6dd5f9 62%);
+  --material-shape: polygon(42% 0%,88% 37%,92% 78%,52% 100%,18% 75%,12% 48%);
+}
+.pet-prize[data-pet="netherflame-wolf"] {
+  --material-wash: #a452c956;
+  --material-pattern: linear-gradient(121deg,#382746 22%,#784b84 23% 43%,#f78ca1 44% 49%,#623751 50% 72%,#33203d 73%);
+  --material-shape: polygon(12% 20%,57% 4%,90% 30%,98% 69%,66% 94%,12% 80%,0 45%);
+}
+.pet-prize[data-pet="forest-spirit-deer"] {
+  --material-wash: #91d2704b;
+  --material-pattern: linear-gradient(141deg,#295c42 12%,#79bd64 13% 51%,#e0eea1 52% 58%,#559452 59% 81%,#2c6640 82%);
+  --material-shape: polygon(0 89%,26% 33%,61% 12%,100% 15%,83% 58%,56% 79%);
+}
 .pet-prize small { color: var(--pet-rarity); font-size: .68rem; }
 .pet-new { position: absolute; right: .25rem; top: .18rem; font-size: .6rem; color: #fde68a; font-weight: 900; }
 .pet-reveal-wait { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .86rem; }

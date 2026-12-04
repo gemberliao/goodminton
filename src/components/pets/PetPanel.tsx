@@ -136,7 +136,7 @@ export default function PetPanel() {
                         {prizes.map((prize, index) => {
                           const pet = findPet(prize.pet_id);
                           if (!pet) return null;
-                          return <div key={index} className="pet-prize" data-rarity={pet.rarity} style={{ animationDelay: `${index * 45}ms` }}>
+                          return <div key={index} className="pet-prize" data-rarity={pet.rarity} data-pet={pet.id} style={{ animationDelay: `${index * 45}ms` }}>
                             {prize.is_new && <span className="pet-new">NEW</span>}
                             <div className="pet-prize__stage">
                               <span className="pet-prize__glints" aria-hidden="true"><i /><i /><i /><i /></span>

@@ -1,7 +1,7 @@
 """Bake Goodminton's authored motion into transparent pixel atlases.
 
 Run with python -B scripts/build_pet_animations.py. Original PNGs and SVG
-portraits stay in place. This only writes animation-v4.png and playback data.
+portraits stay in place. This writes versioned animation atlases and playback data.
 """
 import argparse
 import json
@@ -9,7 +9,7 @@ from math import cos, floor, radians, sin, tau
 from pathlib import Path
 
 from pet_animation_choreography import ACTIONS, ARTICULATIONS, CHOREOGRAPHY
-from pet_animation_effects import GROUND, PET_EFFECTS
+from pet_animation_effects import GROUND, MATERIAL_FX_PETS, PET_EFFECTS
 from pet_animation_pixels import Surface, extract_cells, rgba
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -307,7 +307,7 @@ def build_pet(pet_id, photo, source_manifest):
             frame = motion_art(pet_id, image, action, frame_index, clip, photo['nativeFacing'], feature, feet, rest)
             sheet.paste(CELL * frame_index, CELL * row, frame)
         out_animations[action] = {'row': row, 'frameCount': frame_count, 'frameDurationMs': clip.ms / SUBFRAMES, 'loop': action != 'jump'}
-    relative_path = str(Path(photo['sheetPng']).with_name('animation-v4.png').as_posix())
+    relative_path = str(Path(photo['sheetPng']).with_name('animation-v5.png' if pet_id in MATERIAL_FX_PETS else 'animation-v4.png').as_posix())
     sheet.save(ASSETS / relative_path)
     return {'sheetPng': relative_path, 'animations': out_animations}
 

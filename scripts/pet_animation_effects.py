@@ -224,87 +224,127 @@ def moon(layer, front, action, i, count, x, y):
             twinkle(layer, px, py, 1.15 + .50*(n % 2), '#e3b3ff', 142*fade((i/count+n*.19)%1))
 
 
+# SSR materials are small hand-shaped, shaded sprites, not paths or outline rings.
+# Each surface uses dark edges, a mid-tone plane, and a separate light-facing facet.
+MATERIAL_FX_PETS = frozenset(('celestial-griffin', 'azure-dragon', 'netherflame-wolf', 'forest-spirit-deer'))
+
+
+def material_stamp(layer, x, y, size, angle, faces, alpha):
+    if alpha < 7:
+        return
+    co, si = cos(angle), sin(angle)
+    for color, points in faces:
+        layer.poly([(x+size*(u*co-v*si), y+size*(u*si+v*co)) for u,v in points], ink(color, alpha))
+
+
+GOLD_FEATHER = (
+    ('#824629', ((-1.2,.3),(-.43,-.42),(.36,-.51),(1.25,-.16),(.84,.24),(.42,.44),(-.17,.48),(-.47,.20))),
+    ('#e8a940', ((-.94,.22),(-.34,-.3),(.40,-.38),(1.08,-.16),(.39,.33),(-.22,.31))),
+    ('#ffdb73', ((-.52,.05),(-.31,-.28),(.41,-.37),(1.07,-.16),(.38,.12),(-.2,.19))),
+    ('#fff1ae', ((-.38,-.11),(-.07,-.24),(.64,-.25),(.82,-.19),(.12,-.08))),
+    ('#a4652f', ((-.20,.18),(.03,.13),(-.02,.41),(-.19,.39))),
+    ('#ffe49b', ((-.96,.23),(-.12,.12),(.54,-.12),(.37,.02),(-.46,.25))),
+)
+ICE_CRYSTAL = (
+    ('#345480', ((-.52,.62),(-.54,-.16),(-.06,-1.15),(.49,-.51),(.55,.35),(.13,.78))),
+    ('#63b9e2', ((-.42,.52),(-.42,-.17),(-.09,-1.00),(.02,.53))),
+    ('#b9f2ff', ((-.09,-1.00),(.38,-.48),(.43,.29),(.02,.53))),
+    ('#4697c2', ((.02,.53),(.43,.29),(.11,.66),(-.40,.54))),
+    ('#f2ffff', ((-.09,-.88),(.31,-.48),(.22,-.11),(.13,-.47))),
+)
+WATER_DROP = (
+    ('#236eaa', ((-.55,.22),(-.07,-.78),(.50,-.02),(.57,.36),(.26,.63),(-.23,.62))),
+    ('#56c8ec', ((-.39,.19),(-.07,-.60),(.38,.00),(.42,.30),(.16,.47),(-.22,.48))),
+    ('#d9fcff', ((-.30,.12),(-.12,-.35),(-.08,-.07),(-.16,.24))),
+)
+BASALT = (
+    ('#1d1433', ((-.89,-.24),(-.18,-.72),(.67,-.42),(.91,.12),(.48,.60),(-.42,.66),(-.86,.35))),
+    ('#654078', ((-.79,-.22),(-.13,-.56),(.49,-.37),(.69,.07),(.29,.23),(-.49,.16))),
+    ('#402348', ((-.48,.16),(.36,.18),(.69,.06),(.42,.51),(-.34,.53))),
+    ('#934d94', ((-.74,-.18),(-.15,-.55),(-.22,-.31),(-.53,-.13))),
+    ('#e967bc', ((-.49,-.25),(-.22,-.10),(-.02,-.17),(.22,.14),(.41,.09),(.32,.31),(.08,.23),(-.08,.02),(-.33,.08))),
+    ('#ffbb8e', ((-.24,-.10),(-.04,-.12),(.07,.01),(-.03,.00),(-.21,.04))),
+)
+LIVING_LEAF = (
+    ('#1a573d', ((-.92,.62),(-.54,-.04),(.10,-.49),(1.06,-.40),(.63,.22),(.11,.55),(-.59,.5))),
+    ('#74bd57', ((-.75,.48),(-.43,-.05),(.17,-.39),(.92,-.35),(.41,.07),(-.08,.19))),
+    ('#b3e279', ((-.41,.01),(.15,-.32),(.87,-.33),(.35,-.10),(-.10,.09))),
+    ('#3f8d4b', ((-.71,.44),(-.01,.12),(.51,.01),(.22,.33),(-.54,.48))),
+    ('#d6ed98', ((-.82,.52),(-.11,.15),(.74,-.26),(.22,.06),(-.55,.47))),
+)
+AMBER_SEED = (
+    ('#966a2a', ((-.44,.03),(.04,-.61),(.51,-.25),(.53,.27),(.14,.61),(-.33,.50))),
+    ('#eec760', ((-.29,.06),(.05,-.44),(.35,-.20),(.37,.20),(.05,.43),(-.22,.35))),
+    ('#fff3a2', ((-.20,.03),(.04,-.28),(.18,-.17),(-.01,.09))),
+)
+
+
+def material_count(action, normal, active):
+    return 1 if action == 'sleep' else active if action in ('run','jump') else normal
+
+
 def griffin(layer, front, action, i, count, x, y):
-    phase = i / count * 2*pi
-    flight = action in ('run','jump')
-    if not front:
-        radius = 28 if flight else 24
-        arc(layer,x,y+4,radius,15,phase*.26,2*pi,ink('#dbac68',83 if action=='sleep' else 111),2)
-        arc(layer,x,y+4,radius,15,phase*.26+1.1,3.7,ink('#fff1b4',198),1,dash=True)
-        if flight:
-            arc(layer,x+2,y-5,34,22,-1.8,.65+phase*.27,ink('#fff5db',165),2)
-            arc(layer,x-1,GROUND,25,6,.12,2*pi,ink('#ffc771',118),1,dash=True)
-    else:
-        for n in range(8 if flight else 5):
-            fall=(i/count+n*.137)%1
-            px=x+(n%2*2-1)*(16+fall*(17 if flight else 9))
-            py=y-15+fall*39
-            alpha=200*fade(fall)
-            if n%2 == 0:
-                leaf(layer,px,py,phase*.35+n,2.6,ink('#fff0b1',alpha),ink('#ffffef',alpha))
-            else:
-                twinkle(layer, px, py, 1.2+n%3*.45, '#ffdd85', alpha)
+    t = i/count
+    for n in range(material_count(action, 3, 5)):
+        if (n % 3 == 2) != front:
+            continue
+        u = (t+n*.217) % 1
+        side = (-1)**n
+        px = x + side*(15 + 16*u + 2*sin(u*tau))
+        py = y - 19 + 34*u + 3*cos(n+t*tau)
+        material_stamp(layer, px, py, 4.1+2.0*fade(u), side*(.10+1.55*u), GOLD_FEATHER, 225*fade(u))
+        if action == 'jump' and n % 2 == 0:
+            twinkle(layer, px-side*6, py-2, 1.3, '#ffd86e', 85*fade(u))
 
 
 def azure(layer, front, action, i, count, x, y):
-    phase = i / count * 2*pi
-    swift = action in ('run', 'jump')
-    if not front:
-        for band in range(3 if swift else 2):
-            points = [(x-34+s*4,y+(band-1)*6+sin(s*.43-phase)*(10+band*2)) for s in range(18)]
-            lightning(layer,points,ink('#3b89be',90+band*23),ink('#92ddf0',155+band*17))
-        if swift:
-            arc(layer,x-2,y+2,36,24,phase*.22-1.8,3.1,ink('#b4f8ff',170),2,dash=True)
-        for n in range(3):
-            px,py=x+(-1)**n*(15+n*4)+cos(phase+n)*6,y+18+n%2*4
-            arc(layer,px,py,5+n*2,2.5,0,1.8*pi,ink('#6cb3e6',90+n*11),dash=True)
-    else:
-        for n in range(6 if swift else 4):
-            angle=phase+n*pi/3
-            px,py=x+cos(angle)*30,y+sin(angle)*22
-            twinkle(layer, px, py, 1+n%2*.42, '#a4edff', 165*fade((i/count+n*.17)%1))
+    t = i/count
+    for n in range(material_count(action, 3, 6)):
+        if (n % 3 == 2) != front:
+            continue
+        u = (t+n*.173) % 1
+        sign = -1 if n%2 else 1
+        px = x + sign*(17+12*u)
+        py = y + 13 - 24*u + 5*cos(n*1.4+u*tau)
+        kind = WATER_DROP if n in (1,3,5) else ICE_CRYSTAL
+        material_stamp(layer, px, py, (4.8 if kind is ICE_CRYSTAL else 3.1)+2*fade(u),
+                       sign*(-.36+1.15*u), kind, 236*fade(u))
+        if n%2 and action in ('run','jump'):
+            material_stamp(layer, px+sign*4, py+8, 2.1, sign*.55, WATER_DROP, 132*fade(u))
 
 
 def wolf(layer, front, action, i, count, x, y):
-    phase = i / count
-    swift = action in ('run','jump')
-    if not front:
-        arc(layer,x+3,GROUND,27 if swift else 20,6,.18,2.9,ink('#633397',155),4)
-        for n in range(7 if swift else 4):
-            seed=(phase+n*.163)%1
-            size=(6 if swift else 4)+(1-seed)*6
-            bend=4+seed*5
-            px=min(93-max(size*.60,bend),x+4+n*(4 if swift else 3)+seed*(11 if swift else 5))
-            flame(layer,px,y+10-n%3*4,size,bend,ink('#2e174a',202),ink('#8944c1',206),ink('#da90ff',224))
-        if swift:
-            arc(layer,x+10,y+3,33,21,-1.6,2.7,ink('#ac5bee',155),2,dash=True)
-    else:
-        for n in range(6 if swift else 3):
-            seed=(phase+n*.178)%1
-            px,y0=x+14+seed*26,y+10-seed*23+n%3*4
-            layer.line((px,y0),(min(93,px+3+4*seed),y0-2),ink('#df9bff',185*fade(seed)),1)
+    t = i/count
+    size = 5.3 if action in ('run','jump') else 4.3
+    for n in range(material_count(action, 3, 5)):
+        if (n % 3 == 2) != front:
+            continue
+        u = (t+n*.205)%1
+        px = x + (11+18*u+2*(n%3)) * (-1 if n == 4 else 1)
+        py = y + 13 - 25*u + 3*(n%3)
+        visible = fade(u)
+        material_stamp(layer, px, py, size*(.7+.43*visible), n*.70+2*u, BASALT, 248*visible)
+        if n%2 and visible > .24:
+            layer.oval(px+5, py-2, 1.15, .75, ink('#fc9a81', 144*visible))
 
 
 def deer(layer, front, action, i, count, x, y):
-    phase=i/count*2*pi
-    fast=action in ('run','jump')
-    if not front:
-        arc(layer,x,GROUND,25 if fast else 19,6,phase*.33,2*pi,ink('#70af68',122),2,dash=True)
-        if fast:
-            arc(layer,x+7,y+4,32,19,-.5+phase*.22,3.6,ink('#99e8a0',142),2)
-        for side in (-1,1):
-            for n in range(3):
-                px=x+side*(10+n*6)
-                layer.line((x+side*6,GROUND+1),(px,GROUND-2-n*1.2),ink('#315f4e',135+n*29))
-    else:
-        for n in range(8 if fast else 4):
-            angle=phase*.7+n*.73
-            px,py=x+cos(angle)*(24+n*.7),y+sin(angle)*(17+n*.4)
-            alpha=fade((i/count+n*.16)%1)
-            if n%3:
-                leaf(layer,px,py,angle+n,3 if fast else 2.6,ink('#6bd288',171*alpha),ink('#d8f7ac',224*alpha))
-            else:
-                twinkle(layer, px, py, 1.6, '#dbffa9', 176*alpha)
+    t = i/count
+    for n in range(material_count(action, 4, 6)):
+        if (n % 3 == 2) != front:
+            continue
+        u = (t+n*.179)%1
+        side = (-1)**n
+        px = x + side*(16+13*u+2*cos(tau*u))
+        py = y + 14 - 27*u + 4*cos(n+u*tau)
+        kind = AMBER_SEED if n%3 == 2 else LIVING_LEAF
+        material_stamp(layer, px, py, (3.1 if kind is AMBER_SEED else 4.7)+1.2*fade(u),
+                       side*(-.4+2*u), kind, 230*fade(u))
+        if action == 'jump' and n%3==0:
+            burst=(t-.65)/.35
+            if 0 < burst < 1:
+                material_stamp(layer,x+side*(13+11*burst),GROUND-2-8*burst,3+burst,side*burst,
+                               LIVING_LEAF,148*fade(burst))
 
 
 PET_EFFECTS = {
