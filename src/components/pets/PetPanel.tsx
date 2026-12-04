@@ -4,6 +4,8 @@ import { useAppStore } from '../../store/useAppStore';
 import { usePetStore, type DrawCount, type PetPrize } from '../../store/usePetStore';
 import { findPet, PET_ACTIONS, PET_ACTION_LABELS, PET_CATALOG, PET_RARITIES, PET_TIERS, type PetAction, type PetRarity } from './petCatalog';
 import { PetSprite } from './PetSprite';
+import { PetBondPanel } from './PetBondPanel';
+import { usePetBond } from '../../store/usePetBond';
 
 const REVEAL_MS = 1600;
 
@@ -20,6 +22,7 @@ export default function PetPanel() {
   const [revealed, setRevealed] = useState(false);
   const owned = new Map(inventory.map((pet) => [pet.pet_id, pet.quantity]));
   const selectedPet = findPet(selected);
+  const bond = usePetBond((state)=>state.pets);
   const redeemCost = selectedPet ? config?.redeemCosts?.[selectedPet.rarity] : undefined;
   const revealRarity = [...PET_RARITIES].reverse().find((rarity) =>
     prizes?.some((prize) => findPet(prize.pet_id)?.rarity === rarity)) ?? 'N';
@@ -78,6 +81,8 @@ export default function PetPanel() {
         <nav className="pet-tabs" aria-label="寵物頁籤">
           <button type="button" aria-pressed={panel === 'gacha'} onClick={() => open('gacha')}>寵物扭蛋</button>
           <button type="button" aria-pressed={panel === 'collection'} onClick={() => open('collection')}>寵物圖鑑</button>
+          <button type="button" aria-pressed={panel === 'bond'} onClick={() => open('bond')}>養成</button>
+          <button type="button" aria-pressed={panel === 'room'} onClick={() => open('room')}>房間</button>
         </nav>
         <div className="pet-panel__scroll">
           {message && <p className="pet-status" role="status">{message}
@@ -93,7 +98,7 @@ export default function PetPanel() {
               )}
             </p>
           )}
-          {panel === 'gacha' ? (
+          {panel === 'bond' || panel === 'room' ? <PetBondPanel roomMode={panel==='room'}/> : panel === 'gacha' ? (
             <>
               <div className="pet-gacha">
                 <div className={`pet-machine${prizes && !revealed ? ' pet-machine--drawing' : ''}`}
@@ -180,7 +185,7 @@ export default function PetPanel() {
               </nav>
               {selectedPet && owned.has(selectedPet.id) && (
                 <section ref={detail} className="pet-detail" data-rarity={selectedPet.rarity} aria-label={`${selectedPet.name} 動畫預覽`}>
-                  <PetSprite key={previewRun} pet={selectedPet} action={previewAction} scale={2} />
+                  <PetSprite key={previewRun} pet={selectedPet} action={previewAction} scale={2} awakened={bond[selectedPet.id]?.showAwakened} />
                   <div>
                     <h3>{selectedPet.name} <small>{selectedPet.englishName}</small></h3>
                     <div className="pet-filters" aria-label="預覽動作">

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { PetSprite } from './PetSprite';
 import { choosePetAction, movePet, petActionDuration, petFacingScale, petMovementSpeed } from './petMotion';
 import { getPetSprite } from './petAssets';
+import {petReactions} from './petBond';
 import type { Pet, PetAction } from './petCatalog';
 
 const SPRITE_SIZE = 72;
@@ -26,10 +27,11 @@ type PetRoute = { x: number; y: number } | { returnAt: number };
 const movedPastTap = (press: PetPress, event: PointerEvent) =>
   Math.hypot(event.clientX - press.startX, event.clientY - press.startY) >= GRAB_THRESHOLD_PX;
 
-export function PetCompanion({ pet }: { pet: Pet }) {
+export function PetCompanion({ pet, awakened = false, bond = 0 }: { pet: Pet; awakened?: boolean; bond?: number }) {
   const actor = useRef<HTMLButtonElement>(null);
   const [action, setAction] = useState<PetAction>('idle');
   const [docked, setDocked] = useState(false);
+  const [reaction,setReaction]=useState('');
 
   useEffect(() => {
     const element = actor.current;
@@ -58,6 +60,7 @@ export function PetCompanion({ pet }: { pet: Pet }) {
     let pagePress: PetPress | null = null;
     let route: PetRoute | null = null;
     let dropping = false;
+    let reactionTimer=0;
 
     const limitX = (value: number) => Math.min(max, Math.max(min, value));
     const limitY = (value: number) => Math.min(floorY, Math.max(minY, value));
@@ -78,13 +81,26 @@ export function PetCompanion({ pet }: { pet: Pet }) {
     };
     const jump = () => {
       if (blocked) return;
-      rememberActivity();
-      if (activeAction !== 'jump') updateAction(reduced.matches ? 'idle' : 'jump', lastActivity);
+      const sleeping = activeAction==='sleep';
+      lastActivity = performance.now();
+      window.clearTimeout(reactionTimer);
+      if(sleeping) {
+        // Do not bounce a sleeping pet upright without a transition.
+        setReaction('翻了個身，還在睡。');
+        end=lastActivity+1600;
+      } else {
+        const action = bond>=20 && pet.id==='orange-cat' ? 'walk'
+          : bond>=20 && pet.id==='shiba' ? 'run' : 'jump';
+        updateAction(reduced.matches ? 'idle' : action,lastActivity);
+        if(bond>=20)setReaction(petReactions[pet.id]+'。');
+      }
+      reactionTimer=window.setTimeout(()=>setReaction(''),1450);
       route = y < floorY ? { returnAt: lastActivity + STOP_AT_TAP_MS } : null;
       dropping = false;
     };
 
     const notePagePress = (event: PointerEvent) => {
+      if (actor.current?.contains(event.target as Node)) return;
       rememberActivity();
       if (blocked || !event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) return;
       const target = event.target;
@@ -131,7 +147,7 @@ export function PetCompanion({ pet }: { pet: Pet }) {
       if (dragging) dropping = y < floorY;
       element.removeAttribute('data-grabbed');
       if (element.hasPointerCapture(pointerId)) element.releasePointerCapture(pointerId);
-      rememberActivity();
+      if (dragging) rememberActivity();
     };
     const releasePointer = (event: PointerEvent) => {
       if (pagePress?.pointerId === event.pointerId) {
@@ -239,6 +255,7 @@ export function PetCompanion({ pet }: { pet: Pet }) {
     };
     const visibility = () => {
       cancelAnimationFrame(frame);
+      window.clearTimeout(reactionTimer);
       if (document.hidden) {
         finishGrab();
         pagePress = null;
@@ -262,21 +279,26 @@ export function PetCompanion({ pet }: { pet: Pet }) {
     window.addEventListener('blur', () => { finishGrab(); pagePress = null; }, options);
     visibility();
     window.addEventListener('resize', invalidate);
-    window.addEventListener('keydown', rememberActivity);
+    const noteKeyboard = (event:KeyboardEvent) => {
+      if(event.target===element && (event.key==='Enter'||event.key===' '))return;
+      rememberActivity();
+    };
+    window.addEventListener('keydown', noteKeyboard);
     window.addEventListener('scroll', invalidate, { capture: true, passive: true });
     document.addEventListener('visibilitychange', visibility);
     return () => {
       events.abort();
       finishGrab();
       cancelAnimationFrame(frame);
+      window.clearTimeout(reactionTimer);
       observer.disconnect();
       resizeObserver.disconnect();
       window.removeEventListener('resize', invalidate);
-      window.removeEventListener('keydown', rememberActivity);
+      window.removeEventListener('keydown', noteKeyboard);
       window.removeEventListener('scroll', invalidate, true);
       document.removeEventListener('visibilitychange', visibility);
     };
-  }, [pet]);
+  }, [pet,bond]);
 
   return (
     <button
@@ -285,12 +307,14 @@ export function PetCompanion({ pet }: { pet: Pet }) {
       className="pet-companion"
       style={{ width: SPRITE_SIZE, height: SPRITE_SIZE }}
       data-docked={docked || undefined}
+      data-rest-tap={reaction.startsWith('翻了個身')||undefined}
       aria-label={`和${pet.name}互動`}
       title="點一下跳躍，按住可拖曳"
       aria-hidden={docked || undefined}
       tabIndex={docked ? -1 : 0}
     >
-      <PetSprite pet={pet} action={action} once={action === 'jump'} />
+      <PetSprite pet={pet} awakened={awakened} action={action} once={action === 'jump'} />
+      {reaction&&!docked&&<span className="pet-companion-reaction" aria-hidden="true">{reaction}</span>}
     </button>
   );
 }

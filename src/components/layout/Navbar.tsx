@@ -1,3 +1,4 @@
+import { PET_BOND_MATCH } from '../pets/petBond';
 import React, { useState } from 'react';
 import { useNavigate, useLocation, NavLink } from 'react-router-dom';
 import { useAppStore } from '../../store/useAppStore';
@@ -283,9 +284,12 @@ export const Navbar: React.FC<Props> = ({ onToggleSidebar, showSidebarToggle = t
       {isGameOpen && (
         <ShuttleSmashGameModal
           onClose={() => setIsGameOpen(false)}
-          onGameComplete={({ winner, playerScore, cpuScore, difficulty, bossOpponent }) => (
-            recordGameResult(winner === 'player' ? 'win' : 'loss', playerScore, cpuScore, difficulty, bossOpponent)
-          )}
+          onGameComplete={async ({ winner, playerScore, cpuScore, difficulty, bossOpponent }) => {
+            const win=winner==='player', owner=useAppStore.getState().currentUser.id;
+            const result=await recordGameResult(win?'win':'loss',playerScore,cpuScore,difficulty,bossOpponent);
+            if(result.success)window.dispatchEvent(new CustomEvent(PET_BOND_MATCH,{detail:{win,owner}}));
+            return result;
+          }}
         />
       )}
     </>
