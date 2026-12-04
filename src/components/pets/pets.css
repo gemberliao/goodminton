@@ -271,3 +271,13 @@ body:has([aria-modal="true"]) .pet-companion:not([data-docked]) {
   .pet-capsule-fx { display: none !important; }
 }
 html[data-pet-background] .pet-sprite { animation-play-state: paused; }
+
+/* Game reactions sit in the score strip, never over the rally or controls. */
+.pet-rally{position:relative;display:grid;place-items:center;flex:none;width:42px;height:30px;pointer-events:none;isolation:isolate}
+.pet-rally__pose{position:absolute;inset:0;display:grid;place-items:center}
+.pet-rally__pose .pet-sprite{width:42px;height:42px;align-self:center;margin-top:-9px}
+.pet-rally:is([data-mood="miss"],[data-mood="loss"]) .pet-rally__pose{animation:pet-game-dip .39s ease-out both}
+@keyframes pet-game-dip{from{transform:translateY(-3px)}to{transform:translateY(2px)}}
+@media (prefers-reduced-motion:reduce){.pet-rally__pose{animation:none!important}}
+
+.pet-approved-animation:not([data-preview-ready="true"]){background-image:var(--pet-preview-fallback);background-size:contain;background-position:center}

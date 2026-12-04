@@ -75,6 +75,16 @@ export function petFacingScale(facing: PetFacing, direction: number) {
   return facing === 'left' ? -direction : direction;
 }
 
+// The front / three-quarter art is asymmetric. Facing left is the neutral
+// source pose for these five sheets (e.g. the cat's tail trails to the right).
+export function companionFacingScale(facing: PetFacing, direction: number) {
+  return petFacingScale(facing === 'front' ? 'left' : facing, direction);
+}
+
+export function directionToward(current: number, dx: number, deadZone = 2) {
+  return Math.abs(dx) < deadZone ? current : dx < 0 ? -1 : 1;
+}
+
 export function movePet(x: number, direction: number, speed: number, seconds: number, min: number, max: number) {
   const next = x + direction * speed * seconds;
   if (next < min) return { x: min, direction: 1 };

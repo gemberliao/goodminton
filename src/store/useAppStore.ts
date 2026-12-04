@@ -459,7 +459,7 @@ interface AppState {
     cpuScore: number,
     difficulty: ShuttleGameDifficulty,
     bossOpponent?: BossOpponent,
-  ) => Promise<SyncResult>;
+  ) => Promise<SyncResult & { gameResultId?: string }>;
   buyShopItem: (itemId: string) => Promise<SyncResult>;
   equipGameItem: (itemId: string) => Promise<SyncResult>;
   
@@ -946,7 +946,7 @@ export const useAppStore = create<AppState>()(
           gameResults: state.gameResults.filter((game) => game.id !== completedGame.id)
         }));
         else await get().fetchFromSupabase();
-        return sync;
+        return sync.success && getSupabaseConfig().isConfigured ? { ...sync, gameResultId: completedGame.id } : sync;
       },
 
       buyShopItem: async (itemId) => {

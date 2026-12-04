@@ -8,6 +8,7 @@ import { AuthSessionProvider, useAuthSession } from './auth/AuthSessionProvider'
 import { PwaInstallPrompt } from './components/common/PwaInstallPrompt';
 import { PetSystem } from './components/pets/PetSystem';
 
+const PetRoom = lazy(() => import('./components/pets/PetRoom').then((module) => ({ default: module.PetRoom })));
 const Login = lazy(() => import('./pages/auth/Login').then((module) => ({ default: module.Login })));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard').then((module) => ({ default: module.AdminDashboard })));
 const AdminEvents = lazy(() => import('./pages/admin/AdminEvents').then((module) => ({ default: module.AdminEvents })));
@@ -162,8 +163,8 @@ export default function App() {
     <AuthSessionProvider>
       <RealtimeDataSync />
       <PwaInstallPrompt />
-      <PetSystem />
       <HashRouter>
+        <PetSystem />
         <Suspense fallback={<PageLoading />}>
           <Routes>
             {/* Auth Entry */}
@@ -226,6 +227,7 @@ export default function App() {
           <Route path="/member/calendar" element={<MemberCalendar />} />
           <Route path="/member/finances" element={<MemberFinances />} />
           <Route path="/member/profile" element={<MemberProfile />} />
+          <Route path="/member/pets" element={<PetRoom />} />
 
             </Route>
 
