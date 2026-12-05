@@ -283,3 +283,7 @@ html[data-pet-background] .pet-sprite { animation-play-state: paused; }
 @media (prefers-reduced-motion:reduce){.pet-rally__pose{animation:none!important}}
 
 .pet-approved-animation:not([data-preview-ready="true"]){background-image:var(--pet-preview-fallback);background-size:contain;background-position:center}
+
+.pet-companion:not([data-docked]) canvas[data-pet-form="evolved"]{transform:scale(1.20);transform-origin:50% 85%}
+.pet-rally:has(canvas[data-pet-form="evolved"]){width:48px}
+.pet-rally__pose canvas[data-pet-form="evolved"]{width:48px;height:48px;margin-top:0}

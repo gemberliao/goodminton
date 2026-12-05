@@ -36,7 +36,7 @@ export function PetCompanion({ pet }: { pet: Pet }) {
   useEffect(() => {
     const element = actor.current;
     if (!element) return;
-    const { nativeFacing } = getPetSprite(pet.id, 'idle');
+    let nativeFacing = getPetSprite(pet.id, 'idle').nativeFacing;
     const record = (kind: BondActivity) => { void usePetBondStore.getState().record(kind, pet.id); };
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0;
@@ -71,6 +71,7 @@ export function PetCompanion({ pet }: { pet: Pet }) {
         actionStarted = now;
         const clip = getPetSprite(pet.id, next);
         cycleMs = clip.frames * clip.frameMs;
+        nativeFacing = clip.nativeFacing;
         setAction(next);
       }
       end = now + petActionDuration(pet, next, Math.random());

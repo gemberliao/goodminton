@@ -67,3 +67,8 @@
 .pet-room-forms button[aria-pressed="true"]{background:#09624c;border-color:#09624c;color:#fff}
 .pet-room-forms button:disabled{border-color:#d6ded9;background:#edf1ee;color:#5b6d63;cursor:not-allowed}
 .pet-room-forms button:focus-visible{outline:2px solid #09624c;outline-offset:2px}
+
+.pet-room-form-note{color:#536c62;font-size:.8rem}
+.pet-room-stage:has(canvas[data-pet-form="evolved"]){--room-form-scale:1.28;--room-form-origin-y:.85}
+.pet-room-actor canvas[data-pet-form="evolved"]{transform:scale(var(--room-form-scale));transform-origin:50% 85%}
+.pet-room-actor:has(canvas[data-pet-form="evolved"]) .pet-room-hit{inset:13% 15% 18%}

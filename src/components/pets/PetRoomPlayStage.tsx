@@ -208,7 +208,7 @@ export function PetRoomPlayStage({pet, children}: {pet?:Pet; children:ReactNode}
     };
   },[pet]);
 
-  const facing=pet?companionFacingScale(getPetSprite(pet.id,'idle').nativeFacing,motion.facing):1;
+  const facing=pet?companionFacingScale(getPetSprite(pet.id,motion.action).nativeFacing,motion.facing):1;
   return <div ref={stage} className="pet-room-stage" role="region" aria-label={pet ? pet.name+'在房間內' : '寵物房間場景'}
     data-room-play={Boolean(pet)}
     onPointerDown={down} onPointerMove={move} onPointerUp={e=>release(e)} onPointerCancel={e=>release(e,true)} onLostPointerCapture={e=>release(e,true)}>
