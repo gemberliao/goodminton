@@ -1,5 +1,5 @@
-import React, { useRef, useState, useEffect } from 'react';
-import { useNavigate, useLocation, NavLink } from 'react-router-dom';
+import React, { useRef, useState, useEffect, useSyncExternalStore } from 'react';
+import { useNavigate, useLocation, useMatch, NavLink } from 'react-router-dom';
 import { useAppStore } from '../../store/useAppStore';
 import { usePetBondStore } from '../../store/usePetBondStore';
 import type { PetId } from '../pets/petCatalog';
@@ -29,6 +29,41 @@ interface Props {
   showSidebarToggle?: boolean;
 }
 
+// Bump each shortcut version independently only when there is new content to announce.
+const shortcutPrefix = 'goodminton-shortcut-seen:';
+const shortcutVersions = { game: 'reaction-challenge-v1', pets: 'pet-evolution-v1' } as const;
+type Shortcut = keyof typeof shortcutVersions;
+const sessionSeen = new Set<string>();
+const shortcutListeners = new Set<() => void>();
+const shortcutKey = (owner: string, shortcut: Shortcut) =>
+  shortcutPrefix + owner + ':' + shortcut + ':' + shortcutVersions[shortcut];
+
+function shortcutSeen(key: string) {
+  if (sessionSeen.has(key)) return true;
+  try { return localStorage.getItem(key) === '1'; } catch { return false; }
+}
+function subscribeToShortcuts(listener: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key.startsWith(shortcutPrefix)) listener();
+  };
+  shortcutListeners.add(listener);
+  window.addEventListener('storage', onStorage);
+  return () => {
+    shortcutListeners.delete(listener);
+    window.removeEventListener('storage', onStorage);
+  };
+}
+function useShortcutSeen(owner: string, shortcut: Shortcut, opened: boolean) {
+  const key = shortcutKey(owner, shortcut);
+  const seen = useSyncExternalStore(subscribeToShortcuts, () => shortcutSeen(key), () => false);
+  useEffect(() => {
+    if (!owner || !opened || shortcutSeen(key)) return;
+    try { localStorage.setItem(key, '1'); } catch { sessionSeen.add(key); }
+    shortcutListeners.forEach(listener => listener());
+  }, [key, opened, owner]);
+  return opened || seen;
+}
+
 export const Navbar: React.FC<Props> = ({ onToggleSidebar, showSidebarToggle = true }) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -46,7 +81,10 @@ export const Navbar: React.FC<Props> = ({ onToggleSidebar, showSidebarToggle = t
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isGameOpen, setIsGameOpen] = useState(false);
   const gameCompanion = useRef<{ owner: string; pet: PetId } | null>(null);
-  useEffect(() => { if (location.pathname === '/member/pets') setIsGameOpen(false); }, [location.pathname]);
+  const inPetRoom = useMatch('/member/pets') !== null;
+  const seenGame = useShortcutSeen(currentUser.id, 'game', isGameOpen);
+  const seenPets = useShortcutSeen(currentUser.id, 'pets', inPetRoom);
+  useEffect(() => { if (inPetRoom) setIsGameOpen(false); }, [inPetRoom]);
 
   const isMemberRoute = location.pathname.startsWith('/member');
   const pendingMembersCount = profiles.filter((profile) => profile.status === 'pending').length;
@@ -182,14 +220,14 @@ export const Navbar: React.FC<Props> = ({ onToggleSidebar, showSidebarToggle = t
                 aria-label="開啟新版羽球反應挑戰"
               >
                 <Gamepad2 aria-hidden="true" className="h-5 w-5 transition-transform group-hover:-rotate-6 group-hover:scale-110" />
-                <span aria-hidden="true" data-shortcut-dot className="pointer-events-none absolute right-0.5 top-0.5 size-2 rounded-full bg-red-500 ring-2 ring-white" />
+                {!seenGame && <span aria-hidden="true" data-shortcut-dot="game" className="pointer-events-none absolute right-0.5 top-0.5 size-2 rounded-full bg-red-500 ring-2 ring-white" />}
               </button>
               <NavLink to="/member/pets" title="寵物房間" aria-label="寵物房間"
                 onClick={() => setIsUserMenuOpen(false)}
                 className={({isActive}) => 'relative flex h-10 w-9 min-[360px]:w-10 shrink-0 items-center justify-center rounded-xl border transition-colors focus-visible:outline-2 focus-visible:outline-emerald-600 ' +
                   (isActive ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100')}>
                 <PawPrint className="h-5 w-5" aria-hidden="true" />
-                <span aria-hidden="true" data-shortcut-dot className="pointer-events-none absolute right-0.5 top-0.5 size-2 rounded-full bg-red-500 ring-2 ring-white" />
+                {!seenPets && <span aria-hidden="true" data-shortcut-dot="pets" className="pointer-events-none absolute right-0.5 top-0.5 size-2 rounded-full bg-red-500 ring-2 ring-white" />}
               </NavLink>
               {/* User Dropdown */}
               <div className="relative">
