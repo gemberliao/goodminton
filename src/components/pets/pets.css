@@ -191,7 +191,9 @@ body:has([aria-modal="true"]) .pet-companion:not([data-docked]) {
 .pet-card[aria-pressed="true"] { border-color: var(--pet-rarity); }
 .pet-card__sprite { position: relative; display: grid; place-items: center; }
 .pet-card__lock { position: absolute; right: -3px; bottom: 4px; width: .9rem; height: .9rem; color: #cbd5e1; }
-.pet-card[data-locked] .pet-sprite { filter: brightness(.18) saturate(.65); }
+/* Use the portrait alpha as the silhouette; no colors survive. */
+.pet-silhouette { display: inline-grid; place-items: center; flex: none; }
+.pet-silhouette .pet-sprite { filter: brightness(0); }
 .pet-card small { margin-top: .25rem; display: inline-flex; align-items: center; gap: .1rem; font-size: .64rem; color: var(--pet-rarity); }
 .pet-collection-controls { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: .85rem; padding: .3rem .1rem; }
 .pet-collection-controls label { display: inline-flex; gap: .4rem; align-items: center; min-height: 2.25rem; }
