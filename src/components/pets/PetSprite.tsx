@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { frameHeight, frameWidth, getPetSprite } from './petAssets';
+import { frameHeight, frameWidth, getPetSprite, usePetArtVersion } from './petAssets';
+import { createAura, haloPlan } from './evolutionHalo.mjs';
 import type { PetAction, Pet } from './petCatalog';
 import './pets.css';
 
@@ -22,8 +23,9 @@ function load(path: string): Promise<HTMLImageElement> {
 type Props = {pet: Pet; action?: PetAction; scale?: 1 | 2; once?: boolean; still?: boolean; frame?: number; actionLabel?: string};
 export function PetSprite({ pet, action = 'idle', scale = 1, once = false, still = false, frame, actionLabel }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const clip = getPetSprite(pet.id, action);
-  const { sheet, icon, row, duration, exposures, frames, atlasFrames, loop } = clip;
+  const form = usePetArtVersion(pet.id);
+  const clip = getPetSprite(pet.id, action, form);
+  const { atlasId, sheet, icon, matte, evolved, row, duration, exposures, frames, atlasFrames, loop } = clip;
   const root = import.meta.env.BASE_URL + 'assets/pets/';
   const size = 48 * scale;
   useEffect(() => {
@@ -31,9 +33,13 @@ export function PetSprite({ pet, action = 'idle', scale = 1, once = false, still
     const ctx = surface?.getContext('2d');
     if (still || !surface || !ctx) return;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const back = evolved ? document.createElement('canvas') : null;
+    if (back) { back.width = frameWidth; back.height = frameHeight; }
+    const aura = back ? createAura(back) : null;
+    const plan = evolved ? haloPlan({ id: atlasId }) : null;
     const weights = exposures;
     const total = weights.reduce((sum, weight) => sum + weight, 0);
-    let atlas: HTMLImageElement | null = null;
+    let atlas: HTMLImageElement | null = null, mask: HTMLImageElement | null = null;
     let raf = 0, last = 0, elapsed = 0, lastIndex = -1, cancelled = false;
     const single = once || !loop;
     ctx.imageSmoothingEnabled = false;
@@ -41,6 +47,10 @@ export function PetSprite({ pet, action = 'idle', scale = 1, once = false, still
       if (!ctx || !surface || !atlas || (!force && index === lastIndex)) return;
       lastIndex = index;
       ctx.clearRect(0, 0, frameWidth, frameHeight);
+      if (aura && back && mask && plan) {
+        aura.render(plan, mask, row, index);
+        ctx.drawImage(back, 0, 0);
+      }
       ctx.drawImage(atlas, frameWidth * index, frameHeight * row, frameWidth, frameHeight, 0, 0, frameWidth, frameHeight);
       surface.dataset.previewReady = 'true';
       surface.dataset.previewFrame = String(index);
@@ -63,6 +73,9 @@ export function PetSprite({ pet, action = 'idle', scale = 1, once = false, still
       if (cancelled) return;
       atlas = image; start();
     }).catch(() => {});
+    if (matte) load(root + matte).then(image => {
+      if (!cancelled) { mask = image; if (lastIndex >= 0) draw(lastIndex, true); }
+    }).catch(() => {});
     const onMotion = () => { elapsed = 0; start(); };
     motion.addEventListener('change', onMotion);
     document.addEventListener('visibilitychange', start);
@@ -70,12 +83,12 @@ export function PetSprite({ pet, action = 'idle', scale = 1, once = false, still
       cancelled = true; cancelAnimationFrame(raf);
       motion.removeEventListener('change', onMotion); document.removeEventListener('visibilitychange', start);
     };
-  }, [root, duration, exposures, frame, frames, atlasFrames, loop, once, row, sheet, still]);
+  }, [root, atlasId, duration, evolved, exposures, frame, frames, atlasFrames, loop, matte, once, row, sheet, still]);
   if (still) return <img src={root + icon} className="pet-sprite pet-sprite--still" width={size} height={size}
     style={{ '--pet-size': size+'px', objectFit: 'contain' } as CSSProperties} alt={pet.name} loading="lazy" />;
-  return <canvas key={pet.id+':'+action} ref={canvas} role="img"
+  return <canvas key={pet.id+':'+action+':'+form} ref={canvas} role="img"
     aria-label={pet.name+'・'+(actionLabel ?? clip.label)}
     className="pet-sprite pet-sprite--still pet-approved-animation"
-    width={frameWidth} height={frameHeight}
+    data-pet-form={form} width={frameWidth} height={frameHeight}
     style={{ '--pet-size': size+'px', '--pet-preview-fallback': 'url("'+root+icon+'")' } as CSSProperties} />;
 }
