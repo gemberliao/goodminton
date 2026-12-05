@@ -11,7 +11,11 @@ type Press = { id: number; x: number; y: number; onPet: boolean; offset: Positio
 type Motion = Position & { action: PetAction; duration: number; facing: number; grabbed: boolean; serial: number; };
 const START:Motion={x:50,y:76,action:'idle',duration:0,facing:-1,grabbed:false,serial:0};
 const MIN_MOVE=7;
-const ROOM_DROP_MS=280;
+const ROOM_DROP_MS=460;
+const ROOM_AUTONOMOUS_TICK_MS=160;
+const ROOM_INTERACTION_PAUSE_MS=1100;
+const ROOM_SLEEP_AFTER_MS=15_000;
+const ROOM_STROLL_PX_PER_SECOND=42;
 const ROOM_FLOOR_ADJUST_MS=180;
 const clamp=(n:number,min:number,max:number)=>Math.min(max,Math.max(min,n));
 const reduceMotion=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -24,13 +28,27 @@ export function PetRoomPlayStage({pet, children}: {pet?:Pet; children:ReactNode}
   const stage=useRef<HTMLDivElement>(null);
   const actor=useRef<HTMLDivElement>(null);
   const press=useRef<Press|null>(null);
+  const lastInteraction=useRef(performance.now());
   const timer=useRef<number|undefined>(undefined);
+  const sleepTimer=useRef<number|undefined>(undefined);
   function clear(){window.clearTimeout(timer.current);timer.current=undefined;}
   useEffect(()=>()=>window.clearTimeout(timer.current),[]);
 
   function update(next:Partial<Motion>){
     latest.current={...latest.current,...next};
     setMotion(latest.current);
+  }
+  function armSleep(){
+    window.clearTimeout(sleepTimer.current);
+    if(!pet||document.hidden||press.current)return;
+    const delay=Math.max(0,ROOM_SLEEP_AFTER_MS-(performance.now()-lastInteraction.current));
+    sleepTimer.current=window.setTimeout(()=>{
+      if(!document.hidden&&!press.current&&timer.current===undefined)update({action:'sleep',duration:0});
+    },delay);
+  }
+  function touchRoom(){
+    lastInteraction.current=performance.now();
+    armSleep();
   }
   function record(kind:Exclude<BondActivity,'match'>){
     if(!pet)return;
@@ -47,6 +65,7 @@ export function PetRoomPlayStage({pet, children}: {pet?:Pet; children:ReactNode}
   }
   function interact(){
     if(!pet)return;
+    touchRoom();
     clear();
     record('pet');
     if(reduceMotion()){update({action:'idle'});return;}
@@ -76,6 +95,7 @@ export function PetRoomPlayStage({pet, children}: {pet?:Pet; children:ReactNode}
   }
   function down(e: PointerEvent<HTMLDivElement>){
     if(!pet||!e.isPrimary||e.button!==0||press.current)return;
+    lastInteraction.current=performance.now();
     const bounds=e.currentTarget.getBoundingClientRect();
     const hit=e.target instanceof Element&&Boolean(e.target.closest('[data-room-pet-hit]'));
     const p=fromPointer(e,bounds);
@@ -85,6 +105,8 @@ export function PetRoomPlayStage({pet, children}: {pet?:Pet; children:ReactNode}
     if(hit){
       clear();
       update({x:a.x,y:a.y,duration:0,action:'idle'});
+    }else if(latest.current.action==='sleep'){
+      update({action:'idle',duration:0});
     }
   }
   function move(e:PointerEvent<HTMLDivElement>){
@@ -104,6 +126,7 @@ export function PetRoomPlayStage({pet, children}: {pet?:Pet; children:ReactNode}
     if(!p||p.id!==e.pointerId)return;
     if(!cancelled)move(e);
     press.current=null;
+    touchRoom();
     if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);
     if(p.onPet&&p.moved){
       const releasedY=latest.current.y;
@@ -129,6 +152,62 @@ export function PetRoomPlayStage({pet, children}: {pet?:Pet; children:ReactNode}
       whenSettled(duration,'walk');
     }
   }
+  useEffect(()=>{
+    if(!pet)return;
+    let walkUntil=0;
+    let hopUntil=0;
+    let nextHopAt=performance.now()+2100+Math.random()*2300;
+    const jumpMs=petActionDuration(pet,'jump',0);
+    armSleep();
+    document.addEventListener('visibilitychange',armSleep);
+    const interval=window.setInterval(()=>{
+      if(document.hidden||press.current||latest.current.action==='sleep')return;
+      const now=performance.now();
+      const inactiveFor=now-lastInteraction.current;
+      if(inactiveFor>=ROOM_SLEEP_AFTER_MS&&timer.current===undefined){
+        update({action:'sleep',duration:0});
+        return;
+      }
+      if(reduceMotion()||inactiveFor<ROOM_INTERACTION_PAUSE_MS)return;
+      if(timer.current!==undefined){
+        if(hopUntil&&now>=hopUntil){
+          hopUntil=0;
+          if(now<walkUntil&&latest.current.action==='jump')update({action:'walk'});
+        }
+        if(now>=nextHopAt&&walkUntil-now>jumpMs+210&&latest.current.action==='walk'){
+          hopUntil=now+jumpMs;
+          nextHopAt=now+3300+Math.random()*3800;
+          // Switch drawings without changing the active horizontal transition.
+          update({action:'jump',serial:latest.current.serial+1});
+        }
+        return;
+      }
+      hopUntil=0;
+      const remaining=ROOM_SLEEP_AFTER_MS-inactiveFor-100;
+      if(remaining<700)return;
+      const bounds=stage.current?.getBoundingClientRect();
+      if(!bounds?.width||!bounds.height)return;
+      const {x:fromX,y:fromY,facing}=latest.current;
+      const side=Math.max(22,playLimits(bounds).side);
+      const forward=facing<0?side:100-side;
+      const waypoint=Math.abs(forward-fromX)*bounds.width/100<3 ? 100-forward : forward;
+      const maxDuration=Math.min(remaining,4200);
+      const maxStride=ROOM_STROLL_PX_PER_SECOND*maxDuration/10/bounds.width;
+      const target=fromX+clamp(waypoint-fromX,-maxStride,maxStride);
+      const distancePx=Math.abs(target-fromX)*bounds.width/100;
+      const duration=Math.max(220,Math.ceil(distancePx*1000/ROOM_STROLL_PX_PER_SECOND));
+      walkUntil=now+duration;
+      update({x:target,y:limitFloor(fromY),duration,action:'walk',facing:directionToward(facing,target-fromX,.35)});
+      // Automatic poses never call the activity ledger.
+      whenSettled(duration);
+    },ROOM_AUTONOMOUS_TICK_MS);
+    return ()=>{
+      window.clearInterval(interval);
+      window.clearTimeout(sleepTimer.current);
+      document.removeEventListener('visibilitychange',armSleep);
+    };
+  },[pet]);
+
   const facing=pet?companionFacingScale(getPetSprite(pet.id,'idle').nativeFacing,motion.facing):1;
   return <div ref={stage} className="pet-room-stage" role="region" aria-label={pet ? pet.name+'在房間內' : '寵物房間場景'}
     data-room-play={Boolean(pet)}
