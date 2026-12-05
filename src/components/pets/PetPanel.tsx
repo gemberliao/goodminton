@@ -2,11 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Coins, LockKeyhole, PawPrint, X } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { usePetStore, type DrawCount, type PetPrize } from '../../store/usePetStore';
-import { findPet, PET_ACTIONS, PET_ACTION_LABELS, PET_CATALOG, PET_RARITIES, PET_TIERS, type PetAction, type PetRarity } from './petCatalog';
+import { findPet, PET_ACTIONS, PET_ACTION_LABELS, PET_CATALOG, PET_RARITIES, PET_TIERS, type Pet, type PetAction, type PetRarity } from './petCatalog';
 import { useNavigate } from 'react-router-dom';
 import { PetSprite } from './PetSprite';
 
 const REVEAL_MS = 1600;
+const LOCKED_PET_NAME = '未解鎖寵物';
+
+function PetPortrait({pet, locked, scale = 1}: {pet: Pet; locked: boolean; scale?: 1 | 2}) {
+  if (!locked) return <PetSprite pet={pet} still scale={scale} />;
+  return <span className="pet-silhouette" aria-hidden="true"><PetSprite pet={pet} still scale={scale} /></span>;
+}
 
 export default function PetPanel() {
   const navigate = useNavigate();
@@ -21,6 +27,8 @@ export default function PetPanel() {
   const [prizes, setPrizes] = useState<PetPrize[] | null>(null);
   const [revealed, setRevealed] = useState(false);
   const owned = new Map(inventory.map((pet) => [pet.pet_id, pet.quantity]));
+  const hiddenUntilReveal = new Set(!revealed ? prizes?.filter(prize => prize.is_new).map(prize => prize.pet_id) : []);
+  const isOwned = (id: Pet['id']) => owned.has(id) && !hiddenUntilReveal.has(id);
   const selectedPet = findPet(selected);
   const redeemCost = selectedPet ? config?.redeemCosts?.[selectedPet.rarity] : undefined;
   const revealRarity = [...PET_RARITIES].reverse().find((rarity) =>
@@ -163,7 +171,10 @@ export default function PetPanel() {
                 return <section key={rarity} className="pet-pool" data-rarity={rarity}>
                   <header><strong>{PET_TIERS[rarity].label} {rarity}</strong><span>{rate === undefined ? '—' : `${rate}% · 單隻 ${rate / pool.length}%${config?.fragmentRewards ? ` · 重複 +${config.fragmentRewards[rarity]} 碎片` : ''}`}</span></header>
                   <div className="pet-pool__grid">
-                    {pool.map((pet) => <div key={pet.id}><PetSprite pet={pet} still /><span>{pet.name}</span></div>)}
+                    {pool.map((pet) => <div key={pet.id}>
+                      <PetPortrait pet={pet} locked={!isOwned(pet.id)} />
+                      <span>{isOwned(pet.id) ? pet.name : LOCKED_PET_NAME}</span>
+                    </div>)}
                   </div>
                 </section>;
               })}
@@ -171,7 +182,7 @@ export default function PetPanel() {
           ) : (
             <>
               <div className="pet-collection-controls">
-                <strong>收藏 {owned.size}/{PET_CATALOG.length}</strong>
+                <strong>收藏 {owned.size - hiddenUntilReveal.size}/{PET_CATALOG.length}</strong>
                 <label><input type="checkbox" checked={preferences.visible} disabled={busy || !config}
                   onChange={(event) => void savePreferences({ ...preferences, visible: event.currentTarget.checked })} />全站顯示寵物</label>
               </div>
@@ -181,7 +192,7 @@ export default function PetPanel() {
                     onClick={() => { setFilter(rarity); setSelected(null); }}>{rarity === 'all' ? '全部' : rarity}</button>
                 ))}
               </nav>
-              {selectedPet && owned.has(selectedPet.id) && (
+              {selectedPet && isOwned(selectedPet.id) && (
                 <section ref={detail} className="pet-detail" data-rarity={selectedPet.rarity} aria-label={`${selectedPet.name} 動畫預覽`}>
                   <PetSprite key={previewRun} pet={selectedPet} action={previewAction} scale={2} />
                   <div>
@@ -202,12 +213,12 @@ export default function PetPanel() {
                   </div>
                 </section>
               )}
-              {selectedPet && !owned.has(selectedPet.id) && redeemCost !== undefined && (
-                <section ref={detail} className="pet-detail" data-rarity={selectedPet.rarity} aria-label={`兌換${selectedPet.name}`}>
-                  <PetSprite pet={selectedPet} still scale={2} />
+              {selectedPet && !isOwned(selectedPet.id) && redeemCost !== undefined && (
+                <section ref={detail} className="pet-detail" data-rarity={selectedPet.rarity} aria-label={`兌換${LOCKED_PET_NAME}`}>
+                  <PetPortrait pet={selectedPet} locked scale={2} />
                   <div>
-                    <h3>{selectedPet.name} <small>{selectedPet.rarity}</small></h3>
-                    <button type="button" className="pet-primary" disabled={busy || Boolean(pending) || fragments < redeemCost}
+                    <h3>{LOCKED_PET_NAME} <small>{selectedPet.rarity}</small></h3>
+                    <button type="button" className="pet-primary" disabled={busy || Boolean(pending) || hiddenUntilReveal.has(selectedPet.id) || fragments < redeemCost}
                       onClick={() => void redeem(selectedPet.id)}>
                       {fragments < redeemCost ? `還差 ${redeemCost - fragments} 碎片` : `用 ${redeemCost} 碎片兌換`}
                     </button>
@@ -220,15 +231,15 @@ export default function PetPanel() {
                   <header><strong>{PET_TIERS[rarity].label} {rarity}</strong></header>
                   <div className="pet-pool__grid">
                     {PET_CATALOG.filter((pet) => pet.rarity === rarity).map((pet) => {
-                      const quantity = owned.get(pet.id) ?? 0;
+                      const quantity = isOwned(pet.id) ? owned.get(pet.id) ?? 0 : 0;
                       const equipped = preferences.equipped_pet_id === pet.id;
                       return <button type="button" key={pet.id} className="pet-card" disabled={!quantity && !config?.redeemCosts}
                         aria-pressed={selected === pet.id} data-locked={quantity === 0 || undefined}
                         onClick={() => { setSelected(pet.id); setPreviewAction('idle'); }}>
-                        <span className="pet-card__sprite"><PetSprite pet={pet} still />
+                        <span className="pet-card__sprite"><PetPortrait pet={pet} locked={!quantity} />
                           {!quantity && <LockKeyhole className="pet-card__lock" aria-hidden="true" />}</span>
-                        <strong>{pet.name}</strong>
-                        <small>{equipped ? <><Check className="size-3" aria-hidden="true" />陪伴中 · {quantity}</> : quantity ? `持有 ${quantity}` : config?.redeemCosts ? `兌換 ${config.redeemCosts[rarity]} 碎片` : '未解鎖'}</small>
+                        <strong>{quantity ? pet.name : LOCKED_PET_NAME}</strong>
+                        <small>{quantity && equipped ? <><Check className="size-3" aria-hidden="true" />陪伴中 · {quantity}</> : quantity ? `持有 ${quantity}` : config?.redeemCosts ? `兌換 ${config.redeemCosts[rarity]} 碎片` : '未解鎖'}</small>
                       </button>;
                     })}
                   </div>
