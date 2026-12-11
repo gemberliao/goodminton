@@ -20,6 +20,13 @@ function load(path: string): Promise<HTMLImageElement> {
   return job;
 }
 
+export function preloadEvolvedPet(pet: Pet) {
+  const root = import.meta.env.BASE_URL + 'assets/pets/';
+  const { sheet, matte } = getPetSprite(pet.id, 'idle', 'evolved');
+  if (matte) void load(root + matte).catch(() => {});
+  return load(root + sheet);
+}
+
 type Props = {pet: Pet; action?: PetAction; scale?: 1 | 2; once?: boolean; still?: boolean; frame?: number; actionLabel?: string};
 export function PetSprite({ pet, action = 'idle', scale = 1, once = false, still = false, frame, actionLabel }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);

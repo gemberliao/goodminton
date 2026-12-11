@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { usePetBondStore, type BondActivity } from '../../store/usePetBondStore';
 import { usePetStore } from '../../store/usePetStore';
 import { getPetSprite, usePetArtVersion } from './petAssets';
 import { companionFacingScale, directionToward, petActionDuration } from './petMotion';
 import type { Pet, PetAction } from './petCatalog';
 import { PetSprite } from './PetSprite';
+import { getEvolutionPhase, useEvolutionPhase } from './petForms';
 
 type Position = { x: number; y: number };
 type Press = { id: number; x: number; y: number; onPet: boolean; offset: Position; moved: boolean };
@@ -23,6 +24,7 @@ const limitFloor=(x:number)=>clamp(x,68,84);
 
 export function PetRoomPlayStage({pet, children}: {pet?:Pet; children:ReactNode}) {
   usePetArtVersion(pet?.id ?? null);
+  const phase = useEvolutionPhase(pet?.id ?? null);
   const [motion,setMotion]=useState(START);
   const latest=useRef(START);
   const stage=useRef<HTMLDivElement>(null);
@@ -40,7 +42,7 @@ export function PetRoomPlayStage({pet, children}: {pet?:Pet; children:ReactNode}
   }
   function armSleep(){
     window.clearTimeout(sleepTimer.current);
-    if(!pet||document.hidden||press.current)return;
+    if(!pet||document.hidden||press.current||getEvolutionPhase(pet.id))return;
     const delay=Math.max(0,ROOM_SLEEP_AFTER_MS-(performance.now()-lastInteraction.current));
     sleepTimer.current=window.setTimeout(()=>{
       if(!document.hidden&&!press.current&&timer.current===undefined)update({action:'sleep',duration:0});
@@ -94,7 +96,7 @@ export function PetRoomPlayStage({pet, children}: {pet?:Pet; children:ReactNode}
     return {x:(e.clientX-bounds.left)/bounds.width*100,y:(e.clientY-bounds.top)/bounds.height*100};
   }
   function down(e: PointerEvent<HTMLDivElement>){
-    if(!pet||!e.isPrimary||e.button!==0||press.current)return;
+    if(!pet||phase||!e.isPrimary||e.button!==0||press.current)return;
     lastInteraction.current=performance.now();
     const bounds=e.currentTarget.getBoundingClientRect();
     const hit=e.target instanceof Element&&Boolean(e.target.closest('[data-room-pet-hit]'));
@@ -161,7 +163,7 @@ export function PetRoomPlayStage({pet, children}: {pet?:Pet; children:ReactNode}
     armSleep();
     document.addEventListener('visibilitychange',armSleep);
     const interval=window.setInterval(()=>{
-      if(document.hidden||press.current||latest.current.action==='sleep')return;
+      if(document.hidden||press.current||getEvolutionPhase(pet.id)||latest.current.action==='sleep')return;
       const now=performance.now();
       const inactiveFor=now-lastInteraction.current;
       if(inactiveFor>=ROOM_SLEEP_AFTER_MS&&timer.current===undefined){
@@ -208,15 +210,30 @@ export function PetRoomPlayStage({pet, children}: {pet?:Pet; children:ReactNode}
     };
   },[pet]);
 
+  useLayoutEffect(() => {
+    if (phase === 'gather' && stage.current) {
+      const position = currentPosition(stage.current.getBoundingClientRect());
+      const pointer = press.current;
+      press.current = null;
+      if (pointer && stage.current.hasPointerCapture(pointer.id)) stage.current.releasePointerCapture(pointer.id);
+      clear();
+      window.clearTimeout(sleepTimer.current);
+      update({ x: position.x, y: limitFloor(position.y), action: 'idle', duration: 0, grabbed: false });
+    } else if (!phase) {
+      touchRoom();
+    }
+  }, [phase]);
+
   const facing=pet?companionFacingScale(getPetSprite(pet.id,motion.action).nativeFacing,motion.facing):1;
   return <div ref={stage} className="pet-room-stage" role="region" aria-label={pet ? pet.name+'在房間內' : '寵物房間場景'}
     data-room-play={Boolean(pet)}
     onPointerDown={down} onPointerMove={move} onPointerUp={e=>release(e)} onPointerCancel={e=>release(e,true)} onLostPointerCapture={e=>release(e,true)}>
     {children}
-    {pet&&<div ref={actor} className="pet-room-actor" data-grabbed={motion.grabbed||undefined} data-action={motion.action}
+    {pet&&<div ref={actor} className="pet-room-actor" data-evolution={phase} data-rarity={pet.rarity} data-grabbed={motion.grabbed||undefined} data-action={motion.action}
       style={{'--room-x':motion.x+'%','--room-y':motion.y+'%','--room-ms':motion.duration+'ms','--room-facing':facing} as CSSProperties}>
       <div className="pet-room-sprite" key={motion.serial}><PetSprite pet={pet} action={motion.action} once={motion.action==='jump'} scale={2}/></div>
-      <button className="pet-room-hit" type="button" data-room-pet-hit aria-label={'摸摸'+pet.name}
+      {phase && <span aria-hidden="true" className="room-evolution-light" />}
+      <button disabled={Boolean(phase)} className="pet-room-hit" type="button" data-room-pet-hit aria-label={'摸摸'+pet.name}
         onClick={e=>{if(e.detail===0)interact();}} />
     </div>}
   </div>;

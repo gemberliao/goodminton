@@ -59,3 +59,20 @@ export function changePetForm(pet: PetId, form: PetForm): boolean {
   emit();
   return true;
 }
+
+// Recheck the selected pet and authoritative eligibility before committing a delayed swap.
+export function canAnimateEvolution(pet: PetId) {
+  return usePetStore.getState().preferences.equipped_pet_id === pet && Boolean(eligibleOwner(pet));
+}
+// The room and controls read the same sequence, without saving temporary phases.
+type EvolutionPhase = 'gather' | 'reveal';
+let evolution: { pet: PetId; phase: EvolutionPhase } | undefined;
+export function getEvolutionPhase(pet: PetId | null) {
+  return evolution && evolution.pet === pet ? evolution.phase : undefined;
+}
+export const useEvolutionPhase = (pet: PetId | null) => useSyncExternalStore(subscribe, () => getEvolutionPhase(pet));
+export function setEvolutionPhase(pet: PetId, phase?: EvolutionPhase) {
+  if (!phase && evolution?.pet !== pet) return;
+  evolution = phase ? {pet, phase} : undefined;
+  emit();
+}
