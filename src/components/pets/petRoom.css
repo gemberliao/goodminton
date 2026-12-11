@@ -72,3 +72,48 @@
 .pet-room-stage:has(canvas[data-pet-form="evolved"]){--room-form-scale:1.28;--room-form-origin-y:.85}
 .pet-room-actor canvas[data-pet-form="evolved"]{transform:scale(var(--room-form-scale));transform-origin:50% 85%}
 .pet-room-actor:has(canvas[data-pet-form="evolved"]) .pet-room-hit{inset:13% 15% 18%}
+
+.pet-room-evolution-error{flex-basis:100%;text-align:right;font-size:.83rem;color:#9b2d30}
+
+/* One-shot, pet-local evolution. The room and the original drawings stay intact. */
+.pet-room-actor[data-evolution]{
+  --evo-hue:153;
+  isolation:isolate;
+}
+.pet-room-actor[data-rarity="R"]{--evo-hue:190}
+.pet-room-actor[data-rarity="SR"]{--evo-hue:272}
+.pet-room-actor[data-rarity="SSR"]{--evo-hue:40}
+.room-evolution-light{
+  position:absolute;pointer-events:none;left:50%;top:48%;
+  width:145%;height:135%;margin:-67.5% 0 0 -72.5%;
+  border-radius:50%;z-index:-1;opacity:0;
+  background:radial-gradient(ellipse,hsl(var(--evo-hue) 90% 86% / .79),hsl(var(--evo-hue) 78% 63% / .46) 35%,hsl(var(--evo-hue) 92% 69% / .15) 58%,transparent 72%);
+}
+.pet-room-actor[data-evolution="gather"] .room-evolution-light{animation:room-evo-gather 850ms ease-in-out both}
+.pet-room-actor[data-evolution="gather"] .pet-room-sprite{animation:room-evo-silhouette 850ms ease-in both}
+.pet-room-actor[data-evolution="reveal"] .room-evolution-light{animation:room-evo-release 780ms cubic-bezier(.13,.66,.3,1) both}
+.pet-room-actor[data-evolution="reveal"] .pet-room-sprite{animation:room-evo-reveal 500ms ease-out both}
+@keyframes room-evo-gather{
+  0%{opacity:0;transform:scale(1.22)}
+  55%{opacity:.68;transform:scale(1)}
+  100%{opacity:1;transform:scale(.74)}
+}
+@keyframes room-evo-silhouette{
+  0%,24%{filter:none}
+  72%{filter:brightness(1.25) saturate(.75) drop-shadow(0 0 6px hsl(var(--evo-hue) 85% 76% / .85))}
+  100%{filter:brightness(0) invert(1) drop-shadow(0 0 13px hsl(var(--evo-hue) 83% 77% / .95))}
+}
+@keyframes room-evo-release{
+  0%{opacity:.97;transform:scale(.74)}
+  32%{opacity:.70;transform:scale(1.24)}
+  100%{opacity:0;transform:scale(1.66)}
+}
+@keyframes room-evo-reveal{
+  0%{filter:brightness(0) invert(1) drop-shadow(0 0 12px hsl(var(--evo-hue) 80% 82% / .9))}
+  47%{filter:brightness(1.12) drop-shadow(0 0 4px hsl(var(--evo-hue) 80% 78% / .6))}
+  100%{filter:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .pet-room-actor[data-evolution] .room-evolution-light,
+  .pet-room-actor[data-evolution] .pet-room-sprite{animation:none}
+}
